@@ -27,7 +27,7 @@
   
 </p>  
 
----
+--- -
 
 Bayaml is a lightweight ML & AI orchestration framework designed for structured, reproducible, and deployable machine learning workflows.
 
