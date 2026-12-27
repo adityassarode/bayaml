@@ -1,4 +1,6 @@
-# Baya v2 — Minimal, Stable, Backend-Agnostic Orchestration Engine
+# Bayaml v2 architecture proposal
+
+> **Historical design document.** The signatures and examples below describe a proposed interface. For working examples, use the [current guides](https://adityassarode.github.io/bayaml/) and [Python API](https://adityassarode.github.io/bayaml/api.html).
 
 ## 1) Architecture Diagram (Text)
 

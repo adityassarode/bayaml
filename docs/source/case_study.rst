@@ -1,14 +1,18 @@
-Iris classification, from plan to errors
+Follow one model from selection to test
 ========================================
 
-The Iris example compares three estimators, selects one using validation
-scores, then examines its mistakes on 30 flowers set aside before the search.
-Open the `interactive report <bayaml-report.html>`_ to switch between views.
+Three classifiers give similar validation scores on the Iris dataset.
+How much evidence separates them? In this walkthrough you can see which
+rows each estimator used, how the winner was chosen, and exactly which
+species it confused on the test set.
+
+Open the `interactive report <bayaml-report.html>`_ to switch between
+the training plan, the comparison, and the confusion matrix.
 
 Reproduce the report
 --------------------
 
-From the repository root, install the checkout and run the example.
+From the repository root, run the example in a virtual environment.
 
 .. code-block:: bash
 
@@ -22,8 +26,8 @@ the same name. The example writes its tracker records to a temporary directory.
 1. Reserve the test rows
 ------------------------
 
-A stratified split with seed 42 allocates 120 flowers to training and 30 to
-testing. Each species contributes 40 training and 10 test rows. All four
+Reserve 30 flowers before comparing candidates. A stratified split with
+seed 42 leaves 120 for training. Each species contributes 40 training and 10 test rows. All four
 features are numeric measurements. The target is the species code.
 
 2. Compare five validation folds
@@ -45,9 +49,11 @@ changes mean accuracy by about 0.83 percentage points. The ranking is close.
    :alt: Instruction, parameters and ordered training steps
    :width: 100%
 
-The script generates an instruction from the winning model and verifies
-that the workflow reproduces the original holdout indices. The plan ID
-identifies the ordered operations and in-memory input used in this run.
+The script translates the winning estimator into an instruction and passes
+the selected parameters to ``plan_workflow``. After execution, it checks
+that the model name matches the winner and the test indices match the
+original holdout. These checks guard against accidentally scoring a
+different model or reusing validation rows as test data.
 
 4. Interpret the error
 ----------------------
@@ -57,9 +63,10 @@ identifies the ordered operations and in-memory input used in this run.
    :width: 100%
 
 The SVM predicted one versicolor as virginica. The other 29 predictions
-were correct. The observed test accuracy and mean validation accuracy
-both round to 96.7% here, but they measure different predictions.
-A different split, dataset, or scikit-learn version may change the result.
+were correct. The mean validation score and the test score happen to
+round to the same value. They summarize different rows. With only ten
+test examples of each species, one additional mistake would change
+recall for that species by ten percentage points.
 
 Inspect the implementation
 --------------------------

@@ -1,18 +1,39 @@
-.sidebar-logo{max-width:80px;border-radius:21px}
-.sidebar-brand-text{font-size:1.14rem;text-align:center}
-article h1{letter-spacing:-.045em;line-height:1.13;font-size:clamp(2rem,4vw,2.85rem)}
-article h2{letter-spacing:-.025em}
-article p,article li{line-height:1.7}
-article .sd-card,article .highlight,article img{border-radius:12px}
-article .sd-card{border:1px solid var(--color-background-border)}
-article .sd-card-title{letter-spacing:-.02em;color:var(--color-brand-primary)}
-article .sd-btn{border-radius:8px;padding:.55rem 1rem;font-weight:600}
-article .highlight{border:1px solid var(--color-background-border)}
-article .highlight pre{padding:1rem}
-article img{max-width:100%;height:auto}
-article .reference.image-reference{display:block;margin-block:1.25rem}
-article .sd-tab-content{padding-inline:0.6rem}
-@media(max-width: 48rem) {
-  article .highlight pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:0.8rem}
-  article .sd-tab-content{padding-inline:0}
+.sidebar-sticky .sidebar-brand {
+  flex-direction: row;
+  align-items: center;
+  gap: .72rem;
+  padding: 1.3rem 1rem .75rem;
+}
+.sidebar-brand .sidebar-logo-container { width: 2.75rem; margin: 0; }
+.sidebar-brand .sidebar-logo { width: 100%; border-radius: .7rem; }
+.sidebar-brand .sidebar-brand-text {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+article h1 {
+  font-size: clamp(2rem, 4vw, 2.85rem);
+  line-height: 1.13;
+  letter-spacing: -.045em;
+}
+article h2 { letter-spacing: -.025em; }
+article p, article li { line-height: 1.7; }
+article .sd-card, article .highlight, article img { border-radius: 12px; }
+article .sd-card, article .highlight { border: 1px solid var(--color-background-border); }
+article .sd-card-title { letter-spacing: -.02em; color: var(--color-brand-primary); }
+article .sd-btn { border-radius: 8px; padding: .55rem 1rem; font-weight: 600; }
+article .highlight pre { padding: 1rem; overflow-x: auto; }
+article .docutils.literal { overflow-wrap: anywhere; }
+article img { max-width: 100%; height: auto; }
+article .reference.image-reference { display: block; margin-block: 1.25rem; }
+article .sd-tab-content { min-width: 0; padding-inline: .6rem; }
+article .sd-tab-set .sd-tab-label { padding-inline: .9rem; }
+.guide-links { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1.25rem 0 2rem; }
+.guide-links p { margin: 0; }
+@media (max-width: 48rem) {
+  article .highlight pre { padding: .8rem; }
+  article .sd-tab-content { padding-inline: 0; }
+  article .sd-tab-set .sd-tab-label { padding-inline: .65rem; }
+  article h1 { font-size: 1.95rem; }
+  article h2 { font-size: 1.45rem; }
 }

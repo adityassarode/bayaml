@@ -1,4 +1,4 @@
-# Train scikit-learn models with one instruction
+# Compare Bayaml and scikit-learn on flight delays and power generation
 
 Bayaml reads a short instruction and runs a scikit-learn workflow locally. These examples compare its predictions with direct calls to pandas and scikit-learn. Both paths start from the same prepared CSV. The data preparation and choice of features are explicit in [prepare.py](prepare.py).
 

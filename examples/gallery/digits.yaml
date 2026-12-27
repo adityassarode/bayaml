@@ -1,0 +1,7 @@
+data_path: digits.csv
+target: digit
+task: classification
+model: random_forest_classifier
+test_size: 0.2
+seed: 42
+workspace: runs

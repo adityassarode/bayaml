@@ -15,9 +15,22 @@ The examples use Iris and diabetes data bundled with scikit-learn. The last comm
 
 ![The Python call and the model, target and split it produces](../../media/plan-code.png)
 
+## Inspect handwritten digits
+
+From the same `runs/gallery` directory, run the quickstart or recreate its chart.
+
+```bash
+python ../../examples/gallery/digits.py
+python ../../examples/gallery/plot_digits.py
+```
+
+The second command runs the example again and writes `digits.png`. It plots up to five test rows labeled 8 that the forest misclassified, in test order. Pixel intensity runs from 0 to 16. The numbers below each tile are indices into [scikit-learn’s digits dataset](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html). Results can vary across library versions.
+
+![Five handwritten eights read as ones and sevens](../../media/digits.png)
+
 ## Run a YAML file
 
-Generate flowers.csv with the quickstart, then run the configuration in the same working directory.
+Generate `flowers.csv` with the Iris example, then run the configuration in the same working directory.
 
 ```bash
 python ../../examples/e2e_train_eval_export.py

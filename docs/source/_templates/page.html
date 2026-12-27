@@ -1,0 +1,8 @@
+{% extends "!page.html" %}
+{% block htmltitle %}
+  {% if pagename == master_doc %}
+    <title>Bayaml | Machine learning experiments with scikit-learn</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

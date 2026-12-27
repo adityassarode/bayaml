@@ -1,37 +1,92 @@
-Read and format metrics
-=======================
+Interpret metrics and export results
+=====================================
 
-After fitting a classifier, call ``project.evaluate.classification(mode="table")``.
-For a regressor, use ``project.evaluate.regression(mode="table")``.
-The full dictionary remains available from ``project.context.get_metrics()``
-regardless of display format.
+For a classifier, you might need to know how many cancellations it
+missed. For a price estimate, you might care about the typical error
+in dollars. Both tasks use the test predictions cached by a fitted project.
+
+Read a confusion matrix
+-----------------------
+
+.. code-block:: python
+
+   import pandas as pd
+   from sklearn.datasets import load_iris
+   from bayaml import Project
+
+   iris = load_iris(as_frame=True)
+   project = Project(iris.frame, target="target", workspace="runs")
+   scores = project.train_and_evaluate("svm_classifier")
+   matrix = pd.DataFrame(scores["confusion_matrix"],
+                         index=iris.target_names, columns=iris.target_names)
+   print(matrix)
+
+Rows are true classes and columns are predictions. A count in the
+``versicolor`` row and ``virginica`` column means the model called a
+versicolor a virginica. Here every class is represented. In general,
+use the sorted union of observed and predicted labels for the axes.
+
+* **Recall for one class** is the diagonal count divided by that row’s
+  total. **Precision** divides the same count by its column’s total.
+* Bayaml’s reported **precision**, **recall**, and **F1** weight each
+  class by its frequency. **Balanced accuracy** gives each class present
+  in the test labels equal weight when averaging recall.
+* **Log loss** and **ROC AUC** need class probabilities and known labels.
+  ROC AUC also needs all trained classes represented in the test set.
+
+For an example where the two types of error have different consequences,
+see :doc:`thresholds`.
+
+Read a regression report
+------------------------
+
+The :ref:`power plant example <power-output>` has a mean absolute error
+of 2.33 megawatts on the recorded split. **MAE** averages absolute
+differences in the target’s units. **RMSE** gives larger mistakes more
+weight. The residual is the observed value minus the prediction, so a
+positive mean residual suggests the model tends to underestimate.
+
+**R²** measures performance relative to predicting the mean target value.
+It can be negative. Bayaml omits it for a one-row test set.
+
+Choose an output format
+-----------------------
+
+Continue with the fitted project above. Replace ``classification`` with
+``regression`` for a regressor.
+
+.. code-block:: python
+
+   report = project.evaluate.classification(mode="table")
+   scores = project.context.get_metrics()
 
 .. list-table::
    :header-rows: 1
-   :widths: 34 66
 
    * - Mode
      - Behavior
    * - ``dict``
-     - Return the metrics without printing.
+     - Return the dictionary without printing.
    * - ``original``, ``pretty``, ``full``, ``diagnostic``
-     - Print a summary or detailed report and return the dictionary.
+     - Print a summary or report and return the dictionary.
    * - ``table``, ``sklearn``, ``markdown``, ``latex``, ``json``
-     - Print formatted output and return the dictionary.
+     - Print the formatted output and return the dictionary.
    * - ``pandas``
      - Print and return a DataFrame with Metric and Value columns.
    * - ``numpy``
      - Print and return a one-dimensional array of scalar values.
 
-In Auto Mode, put the format in the instruction, for example
-``evaluate model markdown``. The ``mode`` keyword of ``Project.auto``
-controls execution behavior.
+The context retains the full metrics dictionary in each mode. In Auto
+Mode, use ``evaluate as json`` to print JSON to the terminal. To persist
+metrics as JSON, write the dictionary explicitly.
 
-Classification includes a nested confusion matrix. Probability-based metrics
-require an estimator with ``predict_proba``. ROC AUC also needs every class
-represented in the test set. For regression, R² is omitted when the test set
-contains only one row. If you predicted on external inputs, call ``project.model.predict()``
-again to restore test predictions before evaluation.
+.. code-block:: python
+
+   import json
+   from pathlib import Path
+
+   Path("metrics.json").write_text(json.dumps(scores, indent=2), encoding="utf-8")
+   project.export.pdf.to_pdf("metrics.pdf")
 
 Which file should I export?
 ----------------------------
@@ -42,18 +97,18 @@ Which file should I export?
    * - Method
      - Contents
    * - ``project.export.pdf.to_pdf("metrics.pdf")``
-     - A human-readable snapshot of context metrics
+     - Snapshot of the current metrics
    * - ``project.export.docx.to_docx("metrics.docx")``
-     - An editable report of context metrics
+     - Editable metrics report
    * - ``project.export.csv.to_csv("data.csv")``
-     - Rows of the current DataFrame
+     - Current DataFrame
    * - ``project.export.json.to_json("data.json")``
      - Records from the current DataFrame
+   * - ``project.export.excel.to_excel("data.xlsx")``
+     - Current DataFrame as an Excel workbook
    * - ``project.deploy(mode="onnx", output_dir="model.onnx")``
-     - An inference artifact for a supported estimator
+     - Inference artifact for a supported estimator
 
-Precision, recall, and F1 use class frequencies as weights. Balanced
-accuracy gives each observed class equal weight. The confusion matrix uses
-true labels as rows and predicted labels as columns. For numeric regression,
-MAE and RMSE have the units of the target. RMSE penalizes larger mistakes
-more heavily. Compare metrics across models on identical validation splits.
+Explicit relative output paths resolve from the working directory.
+Check the selected columns before sharing a table export. It can include
+the target, identifiers, or personal information.

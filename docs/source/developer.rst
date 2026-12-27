@@ -1,9 +1,12 @@
-Control the training workflow
-=============================
+Custom splits, estimators, and metrics
+=======================================
 
-Use a Project when you need to inspect the fitted estimator, control the split,
-or attach an evaluation to a run. Choose the entry point by the state you
-already have.
+You can use scikit-learn to define exactly how training works and keep
+Bayaml’s evaluation and tracking. The example below supplies a split,
+fits a scaler inside a pipeline, and records a custom metric.
+
+Choose a starting point
+-----------------------
 
 .. list-table::
    :header-rows: 1
@@ -30,10 +33,14 @@ already have.
 Supply a split and train-only preprocessing
 -------------------------------------------
 
-Use scikit-learn splitters when you need grouped, chronological, or
-custom sampling. Pass features and labels in the same row order.
-The following example fits a scaler on the training rows only.
-The pipeline applies that same scaler to test and future observations.
+This example uses a stratified holdout. For repeated customers, replace
+the split with group-based indices. For time series, reserve a later
+period. In each case, supply training features, test features, training
+labels, and test labels in that order.
+
+The constructor below creates a new scaler and logistic regression on
+each call. Fitting the pipeline learns the scaling parameters from the
+training rows and reuses them on test and future observations.
 
 .. code-block:: python
 
@@ -67,6 +74,30 @@ keyword arguments. An estimator needs ``fit`` and ``predict``. Probability
 metrics also require ``predict_proba`` and ``classes_``. For automatic candidate
 selection, include ``classifier`` or ``regressor`` in the registration name.
 
+Compare a registered pipeline
+-----------------------------
+
+Run the comparison on the training rows from the previous example.
+Each fold fits a fresh pipeline. The grid keys match arguments on your
+constructor. The built-in comparison uses shuffled folds, so use a
+custom validation loop if the rows require groups or time ordering.
+
+.. code-block:: python
+
+   from bayaml import compare_models
+
+   X_train, X_test, y_train, y_test = split
+   train = X_train.assign(target=y_train)
+   search = compare_models(
+       train, target="target", folds=3, seed=7, workspace="runs",
+       models=["scaled_classifier", "svm_classifier"],
+       param_grids={"svm_classifier": {"C": [0.5, 1.0]}},
+   )
+   print(search["best_model"])
+
+To use this for model selection, run the comparison before scoring
+the final holdout. See :doc:`automl` for a complete evaluation sequence.
+
 For mixed features, place a scikit-learn ``ColumnTransformer`` in the pipeline.
 Use a numeric imputer for missing measurements and an encoder with
 ``handle_unknown="ignore"`` for categorical inputs. Follow the
@@ -77,8 +108,10 @@ Predict on new rows
 -------------------
 
 Continue with the fitted project above. Preserve column names and order
-from the training features. External predictions replace the prediction
-cache. Recompute test predictions before evaluating on the holdout.
+from the training features. Calling ``project.model.predict(rows)`` replaces
+the prediction cache. Restore test predictions before evaluating again.
+For a prediction that leaves the cache unchanged, call
+``project.context.get_model().predict(rows)`` directly.
 
 .. code-block:: python
 
@@ -90,8 +123,9 @@ cache. Recompute test predictions before evaluating on the holdout.
 Add a metric
 ------------
 
-The callback receives true labels and predicted labels. Return a single
-number. Finalize the tracker again if you want to persist the added metric.
+Cohen’s kappa measures agreement after accounting for chance. The callback
+receives true labels and predicted labels and returns a single number.
+Add the result after the usual evaluation and save the updated metrics.
 
 .. code-block:: python
 
@@ -111,8 +145,9 @@ Inspect an experiment
   train labels, and test labels in that order.
 * ``project.context.get_model()`` returns the estimator, including a registered
   scikit-learn pipeline if you trained one.
-* ``project.guardian()`` reports heuristic warnings such as target imbalance.
-  Investigate warnings using domain knowledge before changing a dataset.
+* ``project.guardian()`` reports heuristic warnings. For example, a majority
+  class above 80% triggers an imbalance warning. Compare per-class errors
+  and the costs of different decisions before changing the training data.
 * To reproduce a run, keep the input snapshot and environment versions with
   the exact model parameters, seed and split strategy. A run ID alone cannot
   reconstruct training data.

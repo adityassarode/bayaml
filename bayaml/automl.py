@@ -29,7 +29,7 @@ def _to_df(data: Any) -> pd.DataFrame:
 def bayaml(
     data: Any, target: str, config: Mapping[str, Any] | None = None
 ) -> Dict[str, Any]:
-    """Primary AutoML entrypoint wrapping Project-based CV/HPO execution."""
+    """Compare candidates using a mapping of cross-validation and search settings."""
     cfg = dict(config or {})
     df = _to_df(data)
 
@@ -146,7 +146,16 @@ def compare_models(
     search_type: str = "grid",
     workspace: str | Path = "bayaml",
 ) -> Dict[str, Any]:
-    """Cross-validate candidates and save the leaderboard in the chosen workspace."""
+    """Compare estimators on shared validation folds and save the ranking.
+
+    Supply training rows only. Use ``param_grids`` to map model names to
+    dictionaries of candidate parameter values. Choose ``grid`` to evaluate
+    every combination or ``random`` for up to ten combinations per grid.
+
+    The result includes the run ID, task, winning model name, best mean
+    score, leaderboard, and per-model fold results. Refit the selected
+    configuration before predicting on a separate test set.
+    """
     config = dict(
         task=task,
         folds=folds,

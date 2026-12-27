@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bayaml"
 version = "0.1.6"
-description = "Train and test scikit-learn models on tabular data with short English instructions, Python or YAML. Inspect each step before training."
+description = "Build, compare, and evaluate scikit-learn models on tabular data with Python, YAML, or English instructions. Track runs and tune decision thresholds."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -37,7 +37,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "ruff", "mypy", "build"]
-docs = ["sphinx>=7", "furo", "sphinx-design", "sphinx-sitemap", "sphinxext-opengraph"]
+docs = ["sphinx>=7", "furo", "sphinx-design", "sphinx-copybutton>=0.5.2", "sphinx-sitemap", "sphinxext-opengraph"]
 excel = ["openpyxl", "xlrd"]
 onnx = ["skl2onnx", "onnx"]
 viz = ["seaborn", "plotly"]

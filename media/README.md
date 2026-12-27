@@ -4,6 +4,7 @@
 
 | Example | Screenshot | Source |
 | --- | --- | --- |
+| Inspect individual test errors | [Handwritten digits](digits.png) | [Quickstart and plot](../examples/gallery) |
 | Estimate bike rentals | [Random forest](bikes.webp) · [Linear regression](bikes-linear.webp) · [Compare instructions](bike-methods.png) | [Scripts and data credit](../examples/bikes) |
 | Read an instruction | [Python and plan fields](plan-code.png) | [Preview script](../examples/comparison/inspect_plan.py) |
 | Match direct scikit-learn calls | [Homes](homes-compare.png) · [Flights](flight-code.png) · [Power](power-code.png) | [Housing](../examples/housing) · [Flights and power](../examples/comparison) |

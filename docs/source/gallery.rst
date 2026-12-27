@@ -1,21 +1,40 @@
-Code examples and comparisons
-=============================
+Real datasets and code comparisons
+===================================
 
-Each example pairs a screenshot of a recorded run with Python you can copy.
-Install the :doc:`checkout <installation>` first. To try an example without
-downloading data, start with the :ref:`flight plan <flight-plan>` or the
-:doc:`Iris quickstart <quickstart>`.
+Choose a question, inspect a recorded run, and use the code tabs to
+reproduce it. Each example links to its preparation script. To get
+started without a download, try the :ref:`flight preview <flight-plan>`
+or the :doc:`digits quickstart <quickstart>`.
 
-`Bike rentals`_ · `Sale prices`_ · `Late flights`_ · `Power generation`_ · `Customer churn`_
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
 
-Select a screenshot to see the code at full size. Use the tabs to copy a
-specific implementation.
+   * - Dataset
+     - Question to investigate
+   * - `Bike rentals`_
+     - Can a linear model capture both rush-hour peaks?
+   * - `Sale prices`_
+     - Do two implementations return the same price for every home?
+   * - `Late flights`_
+     - How many late arrivals do both classifiers miss?
+   * - `Power generation`_
+     - What does an error of 2.33 MW mean?
+   * - `Customer churn`_
+     - How many customers left without being flagged?
+   * - :doc:`Truck faults <thresholds>`
+     - Is catching another fault worth more false alarms?
+
+For each comparison, keep the feature set, training rows, and estimator
+settings fixed. Agreement between implementations checks the workflow.
+To judge prediction quality, compare the outputs with observed values.
 
 Bike rentals
 ------------
 
-What changes if you replace the model name in the instruction? Both runs
-use the same weather and calendar features, target column and test hours.
+Both models use the same calendar and weather features. Only the model
+family changes in the instruction. Select a tab to see how each model
+represents the morning and evening peaks.
 
 .. image:: ../../media/bike-methods.png
    :alt: Two calls to Project.auto estimate rentals using either a random forest or linear regression.
@@ -58,8 +77,9 @@ forecast would require a later test period and inputs known in advance.
 Sale prices
 -----------
 
-Can a short instruction reproduce the estimates from direct scikit-learn
-calls? Start with six features of each home in Ames, Iowa.
+The two scripts estimate sale prices from six features of each home in
+Ames, Iowa. The Bayaml example accesses the predictions through the
+project context. The direct implementation calls the fitted forest.
 
 .. image:: ../../media/homes-compare.png
    :alt: Bayaml and scikit-learn give the same first estimate of $138,414 and match on all 586 test rows.
@@ -122,6 +142,13 @@ and every test prediction for both examples.
       .. literalinclude:: ../../examples/comparison/flights_sklearn.py
          :language: python
 
+On 5,762 test flights the two classifiers identified 1,295 late
+arrivals and missed 509. They also flagged 178 flights that arrived
+within the allowed window. These counts show how much work the alerts
+would create for an operations team.
+
+.. _power-output:
+
 Power generation
 ----------------
 
@@ -147,16 +174,21 @@ readings for testing.
          :language: python
 
 The mean absolute difference between estimated and recorded output
-was 2.33 MW on this split. Source — `Combined Cycle Power Plant <https://doi.org/10.24432/C5002N>`_
+was 2.33 MW across the 2,392 test readings. This averages the size of
+each error, regardless of whether the estimate was high or low.
+
+`Prepare the data and verify both scripts <https://github.com/adityassarode/bayaml/tree/main/examples/comparison>`_.
+The source is `Combined Cycle Power Plant <https://doi.org/10.24432/C5002N>`_
 by Pınar Tüfekci and Heysem Kaya, UCI, CC BY 4.0. The example uses the
 first worksheet and renames PE to megawatts.
 
 Customer churn
 --------------
 
-Which customers did the classifier flag? In the IBM Telco sample, 303 test
-customers were flagged. Of those, 183 left. Another 191 left without
-being flagged.
+Imagine a retention team calling every customer the model flags. On
+the IBM Telco test split, that means 303 calls. Of those customers,
+183 left. Another 191 left without being flagged. Inspect the two
+groups separately before deciding whether to use the classifier.
 
 .. image:: ../../media/churn-code.png
    :alt: Python compares predicted labels with observed churn and prints the counts.

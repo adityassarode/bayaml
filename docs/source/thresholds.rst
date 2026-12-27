@@ -1,10 +1,14 @@
-Choose a cutoff by the cost of errors
-=====================================
+Tune a classifier’s decision threshold
+=======================================
 
-For a binary classifier, the decision to act can depend on the relative cost
-of two mistakes. ``Project.tune_threshold`` fits a classifier and chooses the
-cutoff with the smallest total validation cost. ``policy.with_costs`` lets you
-revise that decision without training again.
+When should a truck go in for inspection? A classifier gives each truck
+a score. A cutoff turns that score into a decision. Lowering the cutoff
+can catch faults sooner, at the cost of more unnecessary inspections.
+
+The `Scania APS benchmark <https://doi.org/10.24432/C51S51>`_ assigns
+500 penalty points to a missed fault and 10 to a false alarm. Bayaml
+chooses the cutoff with the lowest validation penalty, then lets you
+compare both rules on the same test rows.
 
 .. image:: ../../media/policy-code.png
    :alt: On Scania test data, the default forest missed 106 faults. The tuned rule missed 9 and raised 534 false alarms.
@@ -20,14 +24,36 @@ test records separate until evaluation.
 .. literalinclude:: ../../examples/maintenance/with_bayaml.py
    :language: python
 
-The `Scania APS benchmark <https://doi.org/10.24432/C51S51>`_ assigns
-500 units to a missed fault and 10 to a false alarm. We multiply those
-counts by their penalties and add them.
+Read the results against the inspection budget
+-----------------------------------------------
 
-The tuned decision rule found 97 additional faults and generated 519 more
-false alarms. The penalty fell from 53,150 to 9,840 units. This 81.5%
-reduction depends on the cost ratio and dataset. Consider how many alerts
-a team can investigate. The score does not measure financial savings.
+.. list-table::
+   :header-rows: 1
+
+   * - Rule
+     - Faults found
+     - Misses
+     - False alarms
+     - Inspections
+     - Penalty
+   * - Forest default
+     - 269
+     - 106
+     - 15
+     - 284
+     - 53,150
+   * - Tuned cutoff
+     - 366
+     - 9
+     - 534
+     - 900
+     - 9,840
+
+The tuned rule caught 97 more faults and triggered 519 more false alarms.
+If every alert leads to an inspection, the team needs capacity for 616
+additional inspections. The penalty is lower because
+``9 × 500 + 534 × 10 = 9,840``. These are benchmark points. To evaluate
+a real maintenance policy, use your own costs and staffing limits.
 
 How fitting works
 -----------------
@@ -51,10 +77,13 @@ How fitting works
 Change costs without another fit
 --------------------------------
 
+Suppose a missed fault costs ten inspections. Reuse the validation counts
+to find a new cutoff without fitting another forest.
+
 .. code-block:: python
 
    revised = policy.with_costs(miss_cost=100, false_alarm_cost=10)
-   print(revised.threshold)  # 0.20 on this run
+   print(revised.threshold)
    assert revised.estimator is policy.estimator
    print(revised.curve.nsmallest(3, "cost"))
 
@@ -69,6 +98,10 @@ Choose penalties based on the application before evaluating a holdout.
 
 Bring your own estimator
 ------------------------
+
+To control scaling, imputation, and the estimator together, pass a
+scikit-learn pipeline. This example uses the training table from the
+maintenance example. Keep the test set separate while selecting a rule.
 
 .. code-block:: python
 

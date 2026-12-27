@@ -1,32 +1,57 @@
 # Bayaml
 
-**From CSV to model in one sentence.** Bayaml is a Python library for machine learning on tables. Give it a prepared CSV and tell it what to predict. It splits the data, trains a scikit-learn model and evaluates it locally. The rule-based language parser runs without an API key.
+**Bayaml is a Python library for building, comparing, and evaluating scikit-learn models on tabular data.** A project keeps the fitted estimator, train/test split, predictions, and metrics together. You can trace a mistake back to the original row, compare models on the same validation folds, or choose a decision threshold based on what each kind of error costs.
 
-[Documentation](https://adityassarode.github.io/bayaml/) · [Visual examples](https://adityassarode.github.io/bayaml/gallery.html) · [Try the bike demo](https://adityassarode.github.io/bayaml/bikes.html) · [Source code](https://github.com/adityassarode/bayaml/tree/main/examples/) · [Issues](https://github.com/adityassarode/bayaml/issues)
+Define an experiment in **Python**, save a repeatable job in **YAML**, or describe a task in **English** and inspect the steps Bayaml proposes. Training runs locally. The built-in language parser uses rules and needs no API key.
 
-[![Bayaml runs “Estimate rentals with a random forest” on bikes.csv. A chart of test predictions highlights a mean of 806 rentals for the August 2012 test hours at 6 PM.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/bikes.webp)](https://adityassarode.github.io/bayaml/bikes.html)
+[Quickstart](https://adityassarode.github.io/bayaml/quickstart.html) · [Documentation](https://adityassarode.github.io/bayaml/) · [Examples](https://adityassarode.github.io/bayaml/gallery.html) · [Python API](https://adityassarode.github.io/bayaml/api.html) · [GitHub](https://github.com/adityassarode/bayaml)
 
-[Switch between two recorded models](https://adityassarode.github.io/bayaml/bikes.html) or [run the Python scripts](https://github.com/adityassarode/bayaml/tree/main/examples/bikes). The chart groups predictions by month and hour using [Hadi Fanaee-T’s Bike Sharing data](https://doi.org/10.24432/C5W894) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+## Install
 
-## Installation
-
-The examples here use features added since the PyPI 0.1.6 release. For the current API, use Python 3.9 or newer in a virtual environment and install from the repository.
+These examples use the current GitHub code. The PyPI 0.1.6 release predates several of the APIs below. In a Python 3.9+ virtual environment, install the checkout to get the library, CLI, and example scripts together.
 
 ```bash
 git clone https://github.com/adityassarode/bayaml.git
 cd bayaml
 python -m pip install -e .
-python -m bayaml info
 ```
 
-For the published release, use `python -m pip install bayaml`. See the [installation guide](https://adityassarode.github.io/bayaml/installation.html) for optional dependencies.
+See [installation](https://adityassarode.github.io/bayaml/installation.html) for the published release, Excel and ONNX support, and how to check which version Python imports.
 
-## Start with a question
+## Which digits did the model misread?
 
-Can four flower measurements predict the species? The data ships with scikit-learn. The parser runs locally and requires no API key.
+Each row in scikit-learn’s digits dataset contains 64 pixel values and the digit a person wrote. Train a random forest on a pandas DataFrame, then pair its predictions with the labels of the held-out rows.
+
+```python
+from sklearn.datasets import load_digits
+
+from bayaml import Project
+
+digits = load_digits(as_frame=True).frame.rename(columns={"target": "digit"})
+project = Project(digits, target="digit", seed=42, workspace="runs")
+metrics = project.train_and_evaluate("random_forest_classifier")
+
+_, X_test, _, actual = project.context.get_split_data()
+results = actual.to_frame().assign(predicted=project.context.get_predictions())
+errors = results.query("digit != predicted")
+print(errors.query("digit == 8"))
+```
+
+In this run, the test set contained 35 handwritten 8s. The forest read three as 1s and two as 7s. The row numbers in the output let you look up the exact inputs in `X_test`.
+
+[![Five test images labeled 8, with the forest’s predictions of 1, 7, 1, 1, and 7 and their original row numbers.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/digits.png)](https://adityassarode.github.io/bayaml/quickstart.html)
+
+[Recreate the plot](https://github.com/adityassarode/bayaml/tree/main/examples/gallery) · [Read the confusion matrix](https://adityassarode.github.io/bayaml/output_styles.html) · [Use your own data](https://adityassarode.github.io/bayaml/introduction.html)
+
+The fitted scikit-learn estimator is available through `project.context.get_model()`. Bayaml writes the run’s settings and metrics to `runs/tracking/<run_id>/run.json`. Keep the estimator and input data separately if you need them later.
+
+## Preview an English instruction
+
+The language interface turns recognized phrases into an ordered plan. Check the target, model, split, and output paths before executing it. This example uses another built-in dataset and writes an evaluation report.
 
 ```python
 from sklearn.datasets import load_iris
+
 from bayaml import Project
 
 flowers = load_iris(as_frame=True).frame.rename(columns={"target": "species"})
@@ -42,120 +67,78 @@ print(result["metrics"]["confusion_matrix"])
 project.export.pdf.to_pdf("iris.pdf")
 ```
 
-Review the plan before executing it. Auto Mode recognizes a [documented vocabulary](https://adityassarode.github.io/bayaml/automode.html). It may ignore unsupported phrases. Use trusted instructions, especially when loading a URL or writing a file.
-
-[Run the complete example](https://github.com/adityassarode/bayaml/tree/main/examples/gallery) to print the steps and confusion matrix, then open `iris.pdf` to inspect the report.
-
-## With and without Bayaml
-
-Both paths start from the same prepared CSV. Direct scikit-learn code specifies the split, estimator and fit separately. Bayaml reads the instruction, performs those steps and adds an evaluation report. The fitted estimator and predictions stay accessible through `project.context`.
-
-### Predict a sale price
-
-[![Two implementations produce the same first estimate of $138,414 and agree on all 586 held-out homes.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/homes-compare.png)](https://github.com/adityassarode/bayaml/tree/main/examples/housing)
-
-[Browse the historical sales](https://adityassarode.github.io/bayaml/housing.html) · [Run both scripts](https://github.com/adityassarode/bayaml/tree/main/examples/housing)
-
-### Classify late arrivals
-
-[![A random forest trained on JFK departures gives identical predictions on all 5,762 test flights in both implementations.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/flight-code.png)](https://github.com/adityassarode/bayaml/tree/main/examples/comparison)
-
-The flight example uses information available at departure. Matching the direct implementation checks the workflow. Both models still missed 509 late flights.
-
-### Estimate power output
-
-[![The instruction names megawatts as the target and reserves a quarter of the observations. Both regressors returned the same 2,392 test estimates.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/power-code.png)](https://github.com/adityassarode/bayaml/tree/main/examples/comparison)
-
-[Prepare both datasets and verify every prediction](https://github.com/adityassarode/bayaml/tree/main/examples/comparison) · [Read the comparisons](https://adityassarode.github.io/bayaml/gallery.html)
-
-## Check the plan before training
-
-[![plan_workflow prints the classifier, target column, test fraction and seed for the JFK example.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/plan-code.png)](https://github.com/adityassarode/bayaml/blob/main/examples/comparison/inspect_plan.py)
-
-The file preview runs before the CSV is opened. Inspect the choices, then pass the plan to `project.execute_workflow(plan)`. [See the supported vocabulary](https://adityassarode.github.io/bayaml/automode.html).
-
-## Change one choice at a time
-
-[![The same bike rental example fits a random forest or linear regression by changing the model in the instruction.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/bike-methods.png)](https://github.com/adityassarode/bayaml/tree/main/examples/bikes)
-
-The [interactive chart](https://adityassarode.github.io/bayaml/bikes.html) shows how each model represents the morning and evening peaks. The example uses recorded weather and a random split of historical hours.
-
-## Choose what mistakes cost
-
-In the Scania truck maintenance example, missing a fault costs as much as 50 unnecessary inspections. Bayaml uses validation results to choose when to flag a truck. You can change the cost ratio and review the tradeoff without fitting the model again.
-
-[![The tuned decision rule catches 97 additional faults and raises 519 additional false alarms on the Scania test set.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/policy-code.png)](https://github.com/adityassarode/bayaml/tree/main/examples/maintenance)
-
-[Run the benchmark](https://github.com/adityassarode/bayaml/tree/main/examples/maintenance) · [Choose your own costs](https://adityassarode.github.io/bayaml/thresholds.html)
-
-## Choose the estimator yourself
-
-For repeatable experiments, specify the task, split, seed, and estimator parameters. Each project owns one split. The fitted model and test predictions remain accessible after evaluation.
-
-```python
-from bayaml import Project
-from sklearn.datasets import load_diabetes
-
-data = load_diabetes(as_frame=True).frame
-experiment = Project(data, target="target", seed=42, workspace="runs")
-metrics = experiment.train_and_evaluate(
-    "random_forest_regressor",
-    task="regression",
-    test_size=0.2,
-    model_params={"n_estimators": 100, "max_depth": 5},
-)
-print(round(metrics["mae"], 2))
-print(experiment.context.get_predictions()[:3])
-```
-
-The tracker records the run in `runs/tracking/<run_id>/run.json`. For your own data, replace the DataFrame with a local CSV path. Supply numeric features and handle missing values before manual training.
-
-## Compare models on the training rows
-
-```python
-from bayaml import compare_models
-from sklearn.datasets import load_iris
-from sklearn.model_selection import train_test_split
-
-df = load_iris(as_frame=True).frame
-train, test = train_test_split(df, test_size=0.2, stratify=df.target, random_state=42)
-search = compare_models(
-    train, target="target", folds=5, seed=42, workspace="runs",
-    models=["svm_classifier", "random_forest_classifier"],
-)
-for candidate in search["leaderboard"]:
-    print(candidate["model"], f"{candidate['score']:.1%}")
-```
-
-The leaderboard ranks mean validation accuracy for classification and mean R² for regression. Fit the chosen configuration on the training rows before evaluating it once on `test`. [Read the full walkthrough](https://adityassarode.github.io/bayaml/automl.html).
-
-For a continuous target, use regression. Here the candidate models share three validation folds and the final test rows stay separate.
-
-[![Compare linear regression with a random forest and inspect the mean validation R² on the diabetes dataset.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/search-code.png)](https://github.com/adityassarode/bayaml/blob/main/examples/gallery/search.py)
-
-## Use the command line
+You can also preview a file-based plan before the data arrives. The following command prints JSON without opening the file.
 
 ```bash
-bayaml plan "Use flowers.csv and classify species with a random forest, 80/20 split"
-bayaml registry list-models
-bayaml leaderboard --workspace runs
+bayaml plan "Use jfk.csv. Classify late with a random forest. Hold out 20%. Seed 42."
 ```
 
-`bayaml plan` prints JSON without reading the CSV or fitting a model. For recurring jobs, see the [YAML guide](https://adityassarode.github.io/bayaml/cli.html) for `bayaml run` and `bayaml automl`.
+[![Flight plan showing the target late, random forest classifier, test fraction and seed before training.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/plan-code.png)](https://github.com/adityassarode/bayaml/blob/main/examples/comparison/inspect_plan.py)
 
-[![A YAML training configuration and the terminal output from running it against flowers.csv.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/yaml-code.png)](https://github.com/adityassarode/bayaml/tree/main/examples/gallery)
+The parser can ignore unsupported wording. Review the [supported vocabulary and defaults](https://adityassarode.github.io/bayaml/automode.html) and execute only trusted instructions. Use a [scikit-learn pipeline](https://adityassarode.github.io/bayaml/developer.html) for transformations that must learn from training rows alone.
 
-[Generate the CSV and run the configuration](https://github.com/adityassarode/bayaml/tree/main/examples/gallery). Your tracker identifier will differ.
+## Compare models before choosing one
 
-## Explore further
+Does a random forest improve on linear regression? Reserve the final test set first. Bayaml evaluates both candidates on the same training folds and tries two depths for the forest.
 
-| I want to… | Guide |
+```python
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+from bayaml import compare_models
+
+data = load_diabetes(as_frame=True).frame
+train, test = train_test_split(data, test_size=0.2, random_state=42)
+search = compare_models(
+    train, target="target", task="regression", folds=3, seed=42,
+    models=["linear_regression", "random_forest_regressor"],
+    param_grids={"random_forest_regressor": {"max_depth": [3, 6]}},
+    workspace="runs",
+)
+for row in search["leaderboard"]:
+    print(row["model"], row["params"], round(row["score"], 3))
+```
+
+[![The linear model had a mean validation R² of 0.483 and the best forest had 0.465 on the same three folds.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/search-code.png)](https://adityassarode.github.io/bayaml/automl.html)
+
+The leaderboard ranks regression models by mean validation R² and classifiers by mean validation accuracy. The search returns scores and settings. [Fit the selected configuration](https://adityassarode.github.io/bayaml/automl.html#evaluate-the-selected-model) on all training rows before evaluating it once on `test`.
+
+## Decide when to raise an alert
+
+In the Scania truck benchmark, a missed fault costs 500 penalty points and a false alarm costs 10. With that rule, catching more faults can justify extra inspections. `Project.tune_threshold()` chooses a cutoff using predictions from validation folds.
+
+[![On 16,000 Scania test records, the tuned cutoff reduced missed faults from 106 to 9 and increased false alarms from 15 to 534.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/policy-code.png)](https://github.com/adityassarode/bayaml/tree/main/examples/maintenance)
+
+The same fitted classifier caught 97 more faults and triggered 519 more false alarms. The penalty fell from 53,150 to 9,840 points. Use [`policy.with_costs()`](https://adityassarode.github.io/bayaml/thresholds.html) to explore another cost ratio on the validation results without refitting.
+
+## Run a saved configuration
+
+A YAML file records the dataset path, target, estimator, and split settings. From the repository root, generate the example data and run the included configuration.
+
+```bash
+python examples/e2e_train_eval_export.py
+bayaml run examples/gallery/train.yaml
+```
+
+[![Training a random forest from train.yaml prints a run identifier in the terminal.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/yaml-code.png)](https://adityassarode.github.io/bayaml/cli.html)
+
+The first script writes `flowers.csv` and `iris.pdf` in your working directory. The second command trains the configured forest and prints a run ID. [Configure a separate workspace or run a parameter search](https://adityassarode.github.io/bayaml/cli.html).
+
+## Compare Bayaml with direct scikit-learn
+
+The Ames Housing example uses six features to estimate sale prices. Both scripts use the same split and random forest. They returned identical estimates for all 586 test homes.
+
+[![Side-by-side Python implementations give the same first estimate of $138,414.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/homes-compare.png)](https://github.com/adityassarode/bayaml/tree/main/examples/housing)
+
+The first home sold for $161,000. Both scripts underestimated its price by $22,586. [Inspect individual sales](https://adityassarode.github.io/bayaml/housing.html) or [verify all predictions](https://github.com/adityassarode/bayaml/tree/main/examples/housing).
+
+| What do you want to do? | Start here |
 | --- | --- |
-| Inspect individual customer churn predictions | [Classification example](https://adityassarode.github.io/bayaml/gallery.html#customer-churn) |
-| Prepare features and prevent leakage | [Data preparation](https://adityassarode.github.io/bayaml/introduction.html) |
-| Control individual steps or register a model | [Developer guide](https://adityassarode.github.io/bayaml/developer.html) |
-| Interpret a report or debug a failed run | [Troubleshooting](https://adityassarode.github.io/bayaml/troubleshooting.html) |
-| Serve predictions or convert to ONNX | [Deployment](https://adityassarode.github.io/bayaml/deployment.html) |
-| Run tests or build documentation | [Contributing](https://github.com/adityassarode/bayaml/blob/main/CONTRIBUTING.md) |
+| Compare rush-hour estimates across two models | [Interactive bike rentals](https://adityassarode.github.io/bayaml/bikes.html) |
+| Check which customers a classifier missed | [Customer churn](https://adityassarode.github.io/bayaml/gallery.html#customer-churn) |
+| Compare classification and regression code | [Flight delays and power output](https://github.com/adityassarode/bayaml/tree/main/examples/comparison) |
+| Register an estimator, supply a split, or add a metric | [Developer guide](https://adityassarode.github.io/bayaml/developer.html) |
+| Find run files and recover previous scores | [Experiment tracking](https://adityassarode.github.io/bayaml/architecture.html) |
+| Export a fitted model for inference | [FastAPI and ONNX](https://adityassarode.github.io/bayaml/deployment.html) |
 
-Created by [Aditya Sarode](https://github.com/adityassarode). Distributed under the [MIT license](https://github.com/adityassarode/bayaml/blob/main/LICENSE).
+Created by [Aditya Sarode](https://github.com/adityassarode). [MIT license](https://github.com/adityassarode/bayaml/blob/main/LICENSE) · [Contributing](https://github.com/adityassarode/bayaml/blob/main/CONTRIBUTING.md) · [Report an issue](https://github.com/adityassarode/bayaml/issues)

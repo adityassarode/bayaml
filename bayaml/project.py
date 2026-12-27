@@ -50,11 +50,13 @@ ConfigInput = Union[ConfigSchema, Mapping[str, Any], str, Path]
 
 
 class Project:
-    """
-    Main orchestration class for Bayaml.
+    """Keep the data, split, estimator, predictions, and metrics for one experiment.
 
-    Handles data loading, model training, evaluation,
-    Auto Mode execution, deployment, and tracking.
+    Pass a DataFrame or supported path to load data immediately. Start with an
+    empty project to preview an instruction that names its own input file.
+    The workspace stores tracking records and defaults to the local ``bayaml/``
+    directory. The seed controls random splitting and is passed to compatible
+    estimators that have no explicit random state.
     """
 
     def __init__(
@@ -128,6 +130,10 @@ class Project:
 
     @classmethod
     def from_config(cls, cfg: ConfigInput) -> "Project":
+        """Prepare a split and estimator from a mapping, schema, or YAML/JSON file.
+
+        Call ``run()`` on the returned project to train and evaluate the model.
+        """
         resolved = cls._coerce_config(cfg)
         project = cls(
             data=resolved.data_path,
@@ -142,6 +148,11 @@ class Project:
         return project
 
     def run(self) -> dict[str, Any]:
+        """Fit the prepared estimator, evaluate the test split, and log a run.
+
+        Return a metrics dictionary. The fitted estimator and predictions
+        remain available through ``context``.
+        """
         self.model.train()
 
         task = self.context.get_task_type()
@@ -261,6 +272,12 @@ class Project:
         auto_confirm: bool = True,
         mode: str = "safe",
     ) -> ExecutionPlan | dict[str, Any]:
+        """Parse a trusted instruction and execute it by default.
+
+        Set ``preview=True`` to return a plan. With ``auto_confirm=False``,
+        return a dictionary containing the plan and confirmation status.
+        Production mode adds guardian and stability checks after execution.
+        """
         if mode not in {"safe", "fast", "teach", "production"}:
             raise ValueError("mode must be one of: safe, fast, teach, production")
 
@@ -280,6 +297,11 @@ class Project:
         return result
 
     def deploy(self, mode: str = "rest", output_dir: str = "deployment_bundle") -> Path:
+        """Write a FastAPI bundle or ONNX file and return its path.
+
+        REST export writes files to a directory. ONNX export accepts either
+        a file ending in ``.onnx`` or a directory for ``model.onnx``.
+        """
         if mode == "rest":
             return export_production_bundle(self.context, output_dir)
         if mode == "onnx":
@@ -290,6 +312,11 @@ class Project:
         raise ValueError("mode must be 'rest' or 'onnx'")
 
     def guardian(self) -> dict[str, Any]:
+        """Return heuristic warnings, a risk level, and supporting measurements.
+
+        Inspect correlations and class balance before training. A fitted
+        project also reports the difference between training and test scores.
+        """
         df = self.context.ensure_dataframe()
         target = self.context.ensure_target()
         warnings: list[str] = []
@@ -361,6 +388,11 @@ class Project:
         return {"risk_level": risk_level, "warnings": warnings, "metrics": metrics}
 
     def stability(self, n_runs: int = 5) -> dict[str, float]:
+        """Refit clones of the estimator on repeated random splits.
+
+        Return the mean and standard deviation of accuracy or R², plus
+        a relative stability score. Custom split boundaries are not reused.
+        """
         if self.context.get_dataframe() is None:
             raise RuntimeError("Load data before stability analysis.")
         if self.context.get_target() is None:

@@ -1,73 +1,72 @@
-Run a workflow from the terminal
-================================
+Run a job from YAML or JSON
+============================
 
-Generate ``flowers.csv`` with the :doc:`quickstart`. Stay in the directory
-containing that file. Relative data paths resolve from the working directory.
-Both commands accept YAML or JSON.
+A configuration file records choices you want to repeat. Use ``bayaml run``
+for one estimator and a test split, or ``bayaml automl`` to compare
+candidates across validation folds. Both accept YAML and JSON. Relative
+paths resolve from the directory where you start the command.
 
-Train one model
----------------
+Repeat the quickstart
+---------------------
 
-Save this as ``train.yaml``. Your run identifier will differ.
+In the repository root, create the input file using the data that ships
+with scikit-learn.
 
-.. image:: ../../media/yaml-code.png
-   :alt: A YAML file and a terminal run that returns a tracker identifier.
-   :width: 100%
+.. code-block:: python
 
-.. literalinclude:: ../../examples/gallery/train.yaml
+   from sklearn.datasets import load_digits
+
+   digits = load_digits(as_frame=True).frame.rename(columns={"target": "digit"})
+   digits.to_csv("digits.csv", index=False)
+
+The repository includes this configuration as ``examples/gallery/digits.yaml``.
+
+.. literalinclude:: ../../examples/gallery/digits.yaml
    :language: yaml
 
 .. code-block:: bash
 
    bayaml registry list-models
-   bayaml run train.yaml
+   bayaml run examples/gallery/digits.yaml
 
-Look for ``Run completed`` and a run ID. Open
-``bayaml/tracking/<run_id>/run.json`` to inspect the metrics. The required
-keys are ``data_path``, ``target`` and ``model``. The split fraction and seed
-above are the defaults. If you omit ``task``, Bayaml infers it from the target.
-For a quantity such as units sold, use ``task: regression`` with
-``model: linear_regression``.
+The command prints a run ID. Open ``runs/tracking/<run_id>/run.json`` and
+look at row 8 of ``metrics.confusion_matrix`` to compare it with the
+:doc:`quickstart <quickstart>`. To inspect the estimator in the same Python process,
+load the file programmatically.
 
-Compare candidates
-------------------
+.. code-block:: python
 
-Save this as ``compare.yaml``.
+   from bayaml import Project
 
-.. code-block:: yaml
+   project = Project.from_config("examples/gallery/digits.yaml")
+   scores = project.run()
+   print(scores["confusion_matrix"][8])
 
-   data_path: flowers.csv
-   target: target
-   task: classification
-   folds: 3
-   seed: 42
-   models: [random_forest_classifier, svm_classifier]
+``from_config`` loads the data, creates the split and prepares the estimator.
+``run()`` fits the model and records a new run.
 
-.. code-block:: bash
+Configure a single model
+------------------------
 
-   bayaml automl compare.yaml
-   bayaml leaderboard
+The required keys are ``data_path``, ``target``, and ``model``. Choose a
+name from ``bayaml registry list-models``. The optional ``task`` can be
+``classification`` or ``regression``. If omitted, the target dtype decides.
+The defaults are a 20% test split, seed 42, and workspace ``bayaml/``.
 
-The first command prints the best model and score. The second reads the
-latest comparison from ``bayaml/leaderboard.json``. Run both commands from the
-same directory. AutoML uses ``models`` and ``folds`` in place of a single
-``model`` and holdout fraction. See :doc:`automl` for parameter grids.
-
-Preview without training
--------------------------
+For example, generate a second dataset and run the included Iris configuration.
 
 .. code-block:: bash
 
-   bayaml plan "Use flowers.csv and classify target with an SVM, hold out 20%"
+   python examples/e2e_train_eval_export.py
+   bayaml run examples/gallery/train.yaml
 
-The JSON contains ordered steps, model name, dataset hash, and plan hash.
-File previews leave the dataset unread. The command accepts a single
-quoted instruction. Use the Python API to execute a reviewed plan.
+.. image:: ../../media/yaml-code.png
+   :alt: The Iris configuration trains a random forest and prints a tracker ID.
+   :width: 100%
 
-Set estimator options and workspace
-------------------------------------
-
-Add these optional lines to the single-model training YAML above.
+The first script writes ``flowers.csv`` and ``iris.pdf``. The YAML job
+writes its own record under ``bayaml/tracking/``. To change the forest,
+add a mapping to your copy of the configuration.
 
 .. code-block:: yaml
 
@@ -76,13 +75,22 @@ Add these optional lines to the single-model training YAML above.
      n_estimators: 150
      max_depth: 4
 
-Estimator parameters must match the selected model's constructor.
-For a comparison, put the workspace in the comparison YAML and supply
-a grid of candidate values for each model.
+Compare candidates
+------------------
+
+This example uses the generated ``flowers.csv`` for validation. Save the
+following as ``compare.yaml``. For your own evaluation, reserve a final
+test set first and put only the training rows in the comparison file.
 
 .. code-block:: yaml
 
+   data_path: flowers.csv
+   target: target
+   task: classification
    workspace: experiments/iris
+   folds: 3
+   seed: 42
+   models: [random_forest_classifier, svm_classifier]
    search_type: grid
    param_grids:
      random_forest_classifier:
@@ -90,6 +98,25 @@ a grid of candidate values for each model.
      svm_classifier:
        C: [0.5, 1.0]
 
-Read those results with ``bayaml leaderboard --workspace experiments/iris``.
-Avoid simultaneous writes to the same workspace. Use separate directories
-for independent jobs.
+.. code-block:: bash
+
+   bayaml automl compare.yaml
+   bayaml leaderboard --workspace experiments/iris
+
+The comparison uses ``models``, ``folds`` and ``param_grids``. It fits
+each candidate on training folds, so a single-model ``test_size`` does
+not create a separate holdout here. The leaderboard command reads the
+most recent comparison in ``experiments/iris/leaderboard.json``. See
+:doc:`automl` to refit the selected model.
+
+Preview without training
+-------------------------
+
+.. code-block:: bash
+
+   bayaml plan "Use flowers.csv and classify target with an SVM, hold out 20%"
+
+The JSON shows ordered steps, model name, and plan and dataset hashes.
+A pending dataset hash stands in for an unread file. Use the
+:doc:`Python API <automode>` to execute a reviewed plan. The ``run``
+command expects a training configuration with the required keys above.

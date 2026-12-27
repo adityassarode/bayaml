@@ -1,4 +1,4 @@
-"""Bayaml - Structured ML Orchestration Framework."""
+"""Build, compare, and evaluate scikit-learn models on tabular data."""
 
 from __future__ import annotations
 

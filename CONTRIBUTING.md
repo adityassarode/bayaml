@@ -35,12 +35,7 @@ Follow PEP 8, type public APIs, and document public classes and methods. Run `ma
 
 ## Extensions
 
-Keep orchestration independent of the model framework. Implement new backends with `BaseBackend` under `bayaml/integrations/` and register their models through the integration registry. Add tests and a runnable guide. External plugins should extend `BasePlugin` and expose an entry point in their package metadata.
-
-```toml
-[project.entry-points."bayaml.plugins"]
-myplugin = "bayaml_myplugin.plugin:MyPlugin"
-```
+Keep orchestration independent of the model framework. Implement new backends with `BaseBackend` under `bayaml/integrations/` and register their models through the integration registry. Add tests and a runnable guide. For application plugins, use [explicit plugin registration](details/plugins.md). For a custom scikit-learn estimator or pipeline, follow the [developer guide](https://adityassarode.github.io/bayaml/developer.html).
 
 ## Security and releases
 
