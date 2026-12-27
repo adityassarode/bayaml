@@ -1,8 +1,10 @@
-# Bayaml
+<p align="center">
+  <img src="https://raw.githubusercontent.com/adityassarode/bayaml/main/docs/source/_static/bayaml.png" alt="Bayaml logo" width="120" height="120">
+</p>
 
-**Bayaml is a Python library for building, comparing, and evaluating scikit-learn models on tabular data.** A project keeps the fitted estimator, train/test split, predictions, and metrics together. You can trace a mistake back to the original row, compare models on the same validation folds, or choose a decision threshold based on what each kind of error costs.
+<h1 align="center">Bayaml</h1>
 
-Define an experiment in **Python**, save a repeatable job in **YAML**, or describe a task in **English** and inspect the steps Bayaml proposes. Training runs locally. The built-in language parser uses rules and needs no API key.
+Bayaml brings model training, comparison, and evaluation into one workflow. It keeps the data split, fitted model, predictions, and metrics together, so you can trace errors back to individual rows instead of relying only on an overall score. Build workflows in Python, save them in YAML, or describe a task in plain English and review the plan before running it. For classification tasks, you can tune decision thresholds based on the cost of missed cases and false alarms.
 
 [Quickstart](https://adityassarode.github.io/bayaml/quickstart.html) · [Documentation](https://adityassarode.github.io/bayaml/) · [Examples](https://adityassarode.github.io/bayaml/gallery.html) · [Python API](https://adityassarode.github.io/bayaml/api.html) · [GitHub](https://github.com/adityassarode/bayaml)
 
