@@ -23,13 +23,12 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -e .
-          pip install sphinx furo
+          python -m pip install -e ".[docs]"
 
       - name: Build docs
         run: |
           cd docs
-          make html
+          make html SPHINXOPTS="-W"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

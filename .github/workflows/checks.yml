@@ -1,0 +1,30 @@
+name: Test package and documentation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install development tools
+        run: python -m pip install -e ".[dev,docs]" twine
+      - name: Test workflows and README examples
+        run: python -m pytest
+      - name: Verify the documentation
+        run: python -m sphinx -W -b html docs/source docs/build/html
+      - name: Build and check the package description
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
