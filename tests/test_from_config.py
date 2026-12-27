@@ -51,7 +51,6 @@ def test_from_config_with_path_and_schema(tmp_path: Path):
     assert from_schema.target == "y"
 
 
-
 def test_from_config_with_yaml_path(tmp_path: Path):
     data = _write_data(tmp_path)
     cfg_path = tmp_path / "workflow.yaml"
@@ -62,3 +61,34 @@ def test_from_config_with_yaml_path(tmp_path: Path):
     project = Project.from_config(str(cfg_path))
     metrics = project.run()
     assert "accuracy" in metrics
+
+
+def test_integer_regression_override(tmp_path):
+    project = Project.from_config(
+        {
+            "data_path": str(_write_data(tmp_path)),
+            "target": "y",
+            "model": "linear_regression",
+            "task": "regression",
+            "test_size": 0.5,
+        }
+    )
+    assert "r2" in project.run()
+
+
+def test_config_custom_workspace_and_parameters(tmp_path):
+    data = _write_data(tmp_path)
+    project = Project.from_config(
+        {
+            "data_path": data,
+            "target": "y",
+            "model": "random_forest_classifier",
+            "test_size": 0.5,
+            "model_params": {"n_estimators": 11},
+            "workspace": "trial",
+        }
+    )
+    project.run()
+    assert project.context.get_model().n_estimators == 11
+    path = tmp_path / "trial" / "tracking" / project.tracker.run_id / "run.json"
+    assert json.loads(path.read_text())["params"]["seed"] == 42

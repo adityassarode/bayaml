@@ -5,13 +5,14 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.metrics import confusion_matrix
+
+from .instructions import parse_training
 
 
 @dataclass(frozen=True)
@@ -50,12 +51,13 @@ class IntentParser:
         re.IGNORECASE,
     )
     _EXPORT = re.compile(
-        r"(?:export|save)\s+([\w./-]+\.(?:pdf|csv|json|xlsx|onnx))",
+        r"(?:export|save)\s+(?:report\s+)?(?:to\s+)?([\w./-]+\.(?:pdf|csv|json|xlsx|onnx))",
         re.IGNORECASE,
     )
 
     def parse(self, instruction: str) -> dict[str, Any]:
         text = " ".join(instruction.strip().split())
+        options = parse_training(text)
         lower = text.lower()
 
         intents: list[PlanStep] = []
@@ -65,48 +67,41 @@ class IntentParser:
         # -------------------------
         matrix_raw = self._search(self._MATRIX, text)
         dataset_url = self._search(self._URL, text)
-        dataset_path = self._search(self._PATH, text)
+        quoted = re.search(r"""["']([^"']+\.(?:csv|xlsx|json))["']""", text, re.I)
+        dataset_path = quoted.group(1) if quoted else self._search(self._PATH, text)
         export_path = self._search(self._EXPORT, text)
 
         if dataset_path and export_path and dataset_path == export_path:
+            if text.count(dataset_path) > 1:
+                raise ValueError(
+                    "Choose a different export path to preserve the input."
+                )
             dataset_path = None
 
         if matrix_raw:
-            intents.append(
-                PlanStep("load_matrix", {"matrix_raw": matrix_raw})
-            )
+            intents.append(PlanStep("load_matrix", {"matrix_raw": matrix_raw}))
         elif dataset_url:
-            intents.append(
-                PlanStep("load_dataset", {"source": dataset_url})
-            )
+            intents.append(PlanStep("load_dataset", {"source": dataset_url}))
         elif dataset_path:
-            intents.append(
-                PlanStep("load_dataset", {"source": dataset_path})
-            )
+            intents.append(PlanStep("load_dataset", {"source": dataset_path}))
 
         # -------------------------
         # Target Detection
         # -------------------------
-        target_match = re.search(
-            r"treat\s+([a-zA-Z_][\w]*)\s+as\s+target",
-            text,
-            re.IGNORECASE,
-        )
-        if target_match:
-            intents.append(
-                PlanStep(
-                    "set_target",
-                    {"target": target_match.group(1)},
-                )
-            )
+        if "last column as target" in lower:
+            intents.append(PlanStep("set_target_last_column", {}))
+        elif options["target"]:
+            intents.append(PlanStep("set_target", {"target": options["target"]}))
 
         # -------------------------
         # Cleaning
         # -------------------------
-        if "remove null values" in lower or "drop nulls" in lower:
+        if re.search(
+            r"(?:remove|drop) (?:rows with )?(?:nulls?|missing values)", lower
+        ):
             intents.append(PlanStep("clean_drop_nulls", {}))
 
-        if "drop duplicates" in lower:
+        if re.search(r"\b(?:drop|remove) duplicates|\bdeduplicate\b", lower):
             intents.append(PlanStep("clean_drop_duplicates", {}))
 
         for col, value in self._FILL.findall(text):
@@ -117,49 +112,13 @@ class IntentParser:
                 )
             )
 
-        # -------------------------
-        # Encoding Detection
-        # -------------------------
-        if (
-            "one hot encode" in lower
-            or "one-hot encode" in lower
-            or "encode categorical" in lower
-        ):
-            intents.append(PlanStep("encode_one_hot", {}))
-
-        # -------------------------
-        # Task + Model Detection
-        # -------------------------
-        task = None
-        if "train classification model" in lower:
-            task = "classification"
-        elif (
-            "train regression model" in lower
-            or "train regression" in lower
-        ):
-            task = "regression"
-
-        model_name = None
-        if "random forest" in lower:
-            model_name = (
-                "random_forest_regressor"
-                if task == "regression"
-                else "random_forest_classifier"
-            )
-        elif "logistic regression" in lower:
-            task = task or "classification"
-            model_name = "logistic_regression"
-        elif "linear regression" in lower:
-            task = task or "regression"
-            model_name = "linear_regression"
+        task = options["task"]
 
         # -------------------------
         # Evaluation + Plots
         # -------------------------
         if "show confusion matrix" in lower:
-            intents.append(
-                PlanStep("plot_confusion_matrix", {})
-            )
+            intents.append(PlanStep("plot_confusion_matrix", {}))
 
         for col in self._HIST.findall(text):
             intents.append(
@@ -180,54 +139,18 @@ class IntentParser:
         # -------------------------
         # Evaluate Mode Detection
         # -------------------------
-        if "evaluate model pretty" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "pretty"})
-            )
-        elif "evaluate model original" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "original"})
-            )
-        elif "evaluate model sklearn" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "sklearn"})
-            )
-        elif "evaluate model pandas" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "pandas"})
-            )
-        elif "evaluate model numpy" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "numpy"})
-            )
-        elif "evaluate model json" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "json"})
-            )
-        elif "evaluate model table" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "table"})
-            )
-        elif "evaluate model markdown" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "markdown"})
-            )
-        elif "evaluate model latex" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "latex"})
-            )
-        elif "evaluate model diagnostic" in lower:
-            intents.append(
-                PlanStep("evaluate", {"mode": "diagnostic"})
-            )
+        match = re.search(
+            r"\b(?:evaluate(?: model)?(?: as)?|show results as|report as|format(?: as)?) (dict|original|pretty|full|sklearn|table|pandas|numpy|json|markdown|latex|diagnostic)\b",
+            lower,
+        )
+        if match:
+            intents.append(PlanStep("evaluate", {"mode": match.group(1)}))
 
         # -------------------------
         # Export
         # -------------------------
         if export_path:
-            intents.append(
-                PlanStep("export", {"path": export_path})
-            )
+            intents.append(PlanStep("export", {"path": export_path}))
 
         # -------------------------
         # Deploy
@@ -239,10 +162,7 @@ class IntentParser:
                     {"mode": "onnx", "output": "model.onnx"},
                 )
             )
-        elif (
-            "deploy as rest" in lower
-            or "deploy model" in lower
-        ):
+        elif "deploy as rest" in lower or "deploy model" in lower:
             intents.append(
                 PlanStep(
                     "deploy",
@@ -257,14 +177,11 @@ class IntentParser:
         # Set Task
         # -------------------------
         if task:
-            intents.append(
-                PlanStep("set_task", {"task": task})
-            )
+            intents.append(PlanStep("set_task", {"task": task}))
 
         return {
             "steps": intents,
-            "task": task,
-            "model_name": model_name,
+            **options,
         }
 
     @staticmethod
@@ -280,91 +197,68 @@ class PlanValidator:
     def validate(self, plan: ExecutionPlan) -> None:
         names = [s.name for s in plan.steps]
 
-        if (
-            "train" in names
-            and not any(
-                n in names
-                for n in [
-                    "load_dataset",
-                    "load_matrix",
-                    "use_existing_data",
-                ]
-            )
+        if "train" in names and not any(
+            n in names
+            for n in [
+                "load_dataset",
+                "load_matrix",
+                "use_existing_data",
+            ]
         ):
-            raise ValueError(
-                "Dataset must exist before training."
-            )
+            raise ValueError("Dataset must exist before training.")
 
         if names.count("split") > 1:
             raise ValueError("No double split allowed.")
 
         if "train" in names and "split" not in names:
-            raise ValueError(
-                "Split must run before training."
-            )
+            raise ValueError("Split must run before training.")
 
         if (
             "evaluate" in names
             and "train" in names
-            and names.index("evaluate")
-            < names.index("train")
+            and names.index("evaluate") < names.index("train")
         ):
             raise ValueError("Train before evaluate.")
 
         if (
             "plot_confusion_matrix" in names
             and "evaluate" in names
-            and names.index("plot_confusion_matrix")
-            < names.index("evaluate")
+            and names.index("plot_confusion_matrix") < names.index("evaluate")
         ):
-            raise ValueError(
-                "Evaluate before confusion matrix."
-            )
+            raise ValueError("Evaluate before confusion matrix.")
 
         if (
             "train" in names
             and "set_target" not in names
-            and "set_target_last_column"
-            not in names
+            and "set_target_last_column" not in names
         ):
-            pass
+            raise ValueError("Select a target before training.")
 
 
 def parse_matrix(matrix_raw: str) -> pd.DataFrame:
     try:
         payload = ast.literal_eval(matrix_raw)
     except (SyntaxError, ValueError) as exc:
-        raise ValueError(
-            "Invalid matrix literal."
-        ) from exc
+        raise ValueError("Invalid matrix literal.") from exc
 
     if (
         not isinstance(payload, list)
         or not payload
-        or not all(
-            isinstance(row, list)
-            for row in payload
-        )
+        or not all(isinstance(row, list) for row in payload)
     ):
-        raise ValueError(
-            "Matrix must be a list of lists."
-        )
+        raise ValueError("Matrix must be a list of lists.")
 
     width = len(payload[0])
 
     for row in payload:
         if len(row) != width:
-            raise ValueError(
-                "Matrix rows must have equal length."
-            )
+            raise ValueError("Matrix rows must have equal length.")
         for value in row:
             if not isinstance(
                 value,
                 (int, float, np.integer, np.floating),
             ):
-                raise ValueError(
-                    "Matrix values must be numeric."
-                )
+                raise ValueError("Matrix values must be numeric.")
 
     columns = [f"col_{i}" for i in range(width)]
     return pd.DataFrame(payload, columns=columns)
@@ -376,7 +270,6 @@ class ExecutionEngine:
         self.exports: list[str] = []
         self.deployments: list[str] = []
         self.model_name: str | None = None
-        self.task: str | None = None
 
     def execute(
         self,
@@ -387,46 +280,35 @@ class ExecutionEngine:
             "load_dataset": self._load_dataset,
             "load_matrix": self._load_matrix,
             "set_target": self._set_target,
-            "set_target_last_column":
-                self._set_target_last_column,
-            "clean_drop_nulls":
-                self._clean_drop_nulls,
-            "clean_drop_duplicates":
-                self._clean_drop_duplicates,
+            "set_target_last_column": self._set_target_last_column,
+            "clean_drop_nulls": self._clean_drop_nulls,
+            "clean_drop_duplicates": self._clean_drop_duplicates,
             "clean_fill": self._clean_fill,
             "split": self._split,
             "train": self._train,
             "evaluate": self._evaluate,
-            "plot_confusion_matrix":
-                self._plot_confusion_matrix,
-            "plot_histogram":
-                self._plot_histogram,
-            "plot_scatter":
-                self._plot_scatter,
+            "plot_confusion_matrix": self._plot_confusion_matrix,
+            "plot_histogram": self._plot_histogram,
+            "plot_scatter": self._plot_scatter,
             "export": self._export,
             "deploy": self._deploy,
-            "encode_one_hot":
-                self._encode_one_hot,
+            "encode_one_hot": self._encode_one_hot,
             "set_task": self._set_task,
         }
 
         for step in plan.steps:
             handler = allowed_calls.get(step.name)
             if handler is None:
-                raise ValueError(
-                    f"Unsupported step: {step.name}"
-                )
+                raise ValueError(f"Unsupported step: {step.name}")
             handler(step.params)
 
         return {
-            "steps_executed":
-                [s.name for s in plan.steps],
+            "steps_executed": [s.name for s in plan.steps],
             "model_used": self.model_name,
-            "exports_generated":
-                self.exports,
-            "deployment_status":
-                self.deployments,
+            "exports_generated": self.exports,
+            "deployment_status": self.deployments,
             "plan_hash": plan.plan_hash,
+            "metrics": self.project.context.get_metrics(),
         }
 
     def _use_existing_data(
@@ -445,31 +327,23 @@ class ExecutionEngine:
         self,
         params: dict[str, Any],
     ) -> None:
-        df = parse_matrix(
-            params["matrix_raw"]
-        )
+        df = parse_matrix(params["matrix_raw"])
         self.project.data.load(df)
         if params.get("last_column_target"):
-            self.project.context.set_target(
-                df.columns[-1]
-            )
+            self.project.context.set_target(df.columns[-1])
 
     def _set_target(
         self,
         params: dict[str, Any],
     ) -> None:
-        self.project.context.set_target(
-            params["target"]
-        )
+        self.project.context.set_target(params["target"])
 
     def _set_target_last_column(
         self,
         _: dict[str, Any],
     ) -> None:
         df = self.project.context.ensure_dataframe()
-        self.project.context.set_target(
-            df.columns[-1]
-        )
+        self.project.context.set_target(df.columns[-1])
 
     def _clean_drop_nulls(
         self,
@@ -509,70 +383,38 @@ class ExecutionEngine:
             casted,
         )
 
-    def _split(
-        self,
-        _: dict[str, Any],
-    ) -> None:
-        self.project.split.train_test(
-            test_size=0.2
-        )
+    def _split(self, params: dict[str, Any]) -> None:
+        self.project.context.set_seed(params["seed"])
+        self.project.split.train_test(test_size=params["test_size"])
 
     def _train(
         self,
         params: dict[str, Any],
     ) -> None:
         self.model_name = params["model_name"]
-
-        self.project.model.create(
-            self.model_name
-        )
-        self.project.model.train()
-
-        df = self.project.context.ensure_dataframe()
-        target = self.project.context.get_target()
-
-        feature_cols = [
-            c for c in df.columns
-            if c != target
-        ]
-
-        categorical = df[feature_cols].select_dtypes(
-            include=["object", "category"]
-        ).columns
-
-        if len(categorical) > 0:
-            df = pd.get_dummies(
-                df,
-                columns=categorical,
-                drop_first=False,
+        task = self.project.context.get_task_type()
+        if self.model_name == "auto":
+            self.model_name = (
+                "linear_regression" if task == "regression" else "logistic_regression"
             )
-            self.project.data.load(df)
-            self.project.context.set_target(target)
+        elif self.model_name in {"random_forest", "svm"}:
+            self.model_name += "_regressor" if task == "regression" else "_classifier"
 
-        self.project.model.create(
-            self.model_name
-        )
+        self.project.model.create(self.model_name, **params.get("model_params", {}))
         self.project.model.train()
 
     def _evaluate(
         self,
         params: dict[str, Any],
     ) -> None:
-        task = (
-            self.task
-            or self.project.context.get_task_type()
-        )
+        task = self.project.context.get_task_type()
 
         mode = params.get("mode", "full")
 
         if task == "classification":
-            self.project.evaluate.classification(
-                mode=mode
-            )
+            self.project.evaluate.classification(mode=mode)
         else:
-            self.project.evaluate.regression(
-                mode=mode
-            )
+            self.project.evaluate.regression(mode=mode)
 
     def _plot_confusion_matrix(self, _: dict[str, Any]) -> None:
         _, _, _, y_true = self.project.context.get_split_data()
@@ -612,16 +454,18 @@ class ExecutionEngine:
         self.deployments.append(str(deployed))
 
     def _set_task(self, params: dict[str, Any]) -> None:
-        self.task = params["task"]
-    
+        self.project.context.set_task_type(params["task"])
+
     def _encode_one_hot(self, _: dict[str, Any]) -> None:
         df = self.project.context.ensure_dataframe()
         target = self.project.context.get_target()
 
         feature_cols = [c for c in df.columns if c != target]
-        categorical = df[feature_cols].select_dtypes(
-        include=["object", "category"]
-        ).columns
+        categorical = (
+            df[feature_cols]
+            .select_dtypes(include=["object", "category", "string"])
+            .columns
+        )
 
         if len(categorical) == 0:
             return
@@ -630,12 +474,13 @@ class ExecutionEngine:
         self.project.data.load(encoded)
         self.project.context.set_target(target)
 
+
 # =========================================================
 # Plan Builder
 # =========================================================
 
-class PlanBuilder:
 
+class PlanBuilder:
     def build(self, parsed: dict[str, Any], project: Any) -> ExecutionPlan:
 
         steps: list[PlanStep] = []
@@ -643,8 +488,7 @@ class PlanBuilder:
 
         # Dataset
         source_steps = [
-            s for s in parsed_steps
-            if s.name in {"load_dataset", "load_matrix"}
+            s for s in parsed_steps if s.name in {"load_dataset", "load_matrix"}
         ]
 
         if source_steps:
@@ -654,38 +498,76 @@ class PlanBuilder:
 
         # Target (explicit or default)
         explicit_target = next(
-            (s for s in parsed_steps if s.name in {"set_target", "set_target_last_column"}),
-            None
+            (
+                s
+                for s in parsed_steps
+                if s.name in {"set_target", "set_target_last_column"}
+            ),
+            None,
         )
 
         if explicit_target:
-            steps.append(explicit_target)
+            target_step = explicit_target
+        elif not source_steps and project.context.get_target() is not None:
+            target_step = PlanStep(
+                "set_target", {"target": project.context.get_target()}
+            )
         else:
-            steps.append(PlanStep("set_target_last_column", {}))
+            target_step = PlanStep("set_target_last_column", {})
+        steps.append(target_step)
 
         # Cleaning
         for s in parsed_steps:
             if s.name.startswith("clean_"):
                 steps.append(s)
 
-        # 🔥 ALWAYS encode BEFORE split
+        # Encode features before splitting.
         steps.append(PlanStep("encode_one_hot", {}))
 
         # Model selection
         model_name = parsed.get("model_name")
-        task = parsed.get("task") or project.context.get_task_type()
-
+        task = parsed.get("task")
+        if not source_steps:
+            df = project.context.get_dataframe()
+            if df is not None:
+                target = target_step.params.get("target", df.columns[-1])
+                if target not in df:
+                    raise ValueError(
+                        f"Target column {target!r} not found. Available: {list(df.columns)}"
+                    )
+                if not task:
+                    task = (
+                        "classification"
+                        if df[target].dtype.kind in ("i", "u", "b", "O")
+                        else "regression"
+                    )
         if model_name is None:
-            model_name = (
-                "linear_regression"
-                if task == "regression"
-                else "logistic_regression"
+            model_name = {
+                "regression": "linear_regression",
+                "classification": "logistic_regression",
+            }.get(task, "auto")
+        if model_name in {"random_forest", "svm"} and task:
+            model_name += "_regressor" if task == "regression" else "_classifier"
+        steps.extend(s for s in parsed_steps if s.name == "set_task")
+        seed = (
+            parsed["seed"] if parsed["seed"] is not None else project.context.get_seed()
+        )
+        if not isinstance(seed, int) or not 0 <= seed < 2**32:
+            raise ValueError("Seed must be an integer between 0 and 4294967295.")
+        steps.append(
+            PlanStep("split", {"test_size": parsed["test_size"] or 0.2, "seed": seed})
+        )
+        steps.append(
+            PlanStep(
+                "train",
+                {
+                    "model_name": model_name,
+                    "model_params": parsed.get("model_params", {}),
+                },
             )
-
-        # Split → Train → Evaluate
-        steps.append(PlanStep("split", {}))
-        steps.append(PlanStep("train", {"model_name": model_name}))
-        steps.append(PlanStep("evaluate", {"mode": "full"}))
+        )
+        evaluation = next((s for s in parsed_steps if s.name == "evaluate"), None)
+        steps.append(evaluation or PlanStep("evaluate", {"mode": "full"}))
 
         # Optional
         for s in parsed_steps:
@@ -695,7 +577,6 @@ class PlanBuilder:
                 "plot_scatter",
                 "export",
                 "deploy",
-                "set_task",
             }:
                 steps.append(s)
 
@@ -717,8 +598,12 @@ class PlanBuilder:
 
     @staticmethod
     def _plan_hash(dataset_hash: str, steps: list[PlanStep]) -> str:
-        payload = dataset_hash + "|" + "|".join(
-            f"{step.name}:{json.dumps(step.params, sort_keys=True, default=str)}"
-            for step in steps
+        payload = (
+            dataset_hash
+            + "|"
+            + "|".join(
+                f"{step.name}:{json.dumps(step.params, sort_keys=True, default=str)}"
+                for step in steps
+            )
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()

@@ -1,23 +1,18 @@
-import pandas as pd
-import bayaml as by
+from sklearn.datasets import load_iris
+
+from bayaml import Project
 
 
 def main() -> None:
-    df = pd.DataFrame({
-        "x1": [1, 2, 3, 4, 5, 6, 7, 8],
-        "x2": [8, 7, 6, 5, 4, 3, 2, 1],
-        "label": [0, 0, 0, 1, 1, 1, 1, 0],
-    })
-
-    p = by.Project(df, target="label", workspace="./demo_workspace", seed=42)
-    p.split.train_test(test_size=0.25)
-    p.model.create("random_forest_classifier", n_estimators=10)
-    p.model.train()
-    p.model.predict()
-    metrics = p.evaluate.classification()
-    p.tracker.log_metrics(metrics)
-    p.tracker.finalize()
-    print(metrics)
+    flowers = load_iris(as_frame=True).frame
+    flowers.to_csv("flowers.csv", index=False)
+    project = Project(flowers, target="target", workspace="runs", seed=42)
+    project.split.train_test(test_size=0.2)
+    project.model.create("logistic_regression", max_iter=500)
+    metrics = project.run()
+    print(f"Accuracy: {metrics['accuracy']:.1%}")
+    print(metrics["confusion_matrix"])
+    project.export.pdf.to_pdf("iris.pdf")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,29 @@
-Introduction
-============
+Prepare your data
+=================
 
-Bayaml is a lightweight ML & AI orchestration framework built to bring structure,
-reproducibility, and deployment readiness to modern machine learning workflows.
+Each row should represent one observation. Choose one target column and remove
+identifiers or fields that reveal the outcome. A model trained to predict a
+delivery delay, for example, should never see the actual arrival time.
 
-It transforms experimental ML scripts into deterministic, production-ready pipelines.
+**Classification** predicts a label. Integer, unsigned integer, boolean and
+object targets default to classification. **Regression** predicts a quantity.
+Use floating-point targets for measurements, or set the task explicitly in
+a :doc:`workflow file <cli>` when predicting integer quantities.
+
+Use a pandas DataFrame or a local CSV, JSON or Excel file. Project also
+accepts direct HTTP(S) CSV URLs, which require network access. Check the
+input before training.
+
+.. code-block:: python
+
+   import pandas as pd
+
+   df = pd.read_csv("flowers.csv")
+   print(df.dtypes)
+   print(df.isna().sum())
+   print(df["target"].value_counts())
+
+For manual training and AutoML, supply numeric features without missing
+values. Fit learned transformations on training data only. Keep repeated
+observations of the same subject together and use chronological splits for
+time series. The built-in random split assumes independent rows.

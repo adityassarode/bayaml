@@ -1,37 +1,31 @@
-import os
-import sys
-sys.path.insert(0, os.path.abspath('../..'))
-# Configuration file for the Sphinx documentation builder.
-#
-# For the full list of built-in configuration values, see the documentation:
-# https://www.sphinx-doc.org/en/master/usage/configuration.html
+"""Sphinx configuration for the Bayaml guides."""
 
-# -- Project information -----------------------------------------------------
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
-
-project = 'bayaml'
-copyright = '2026, Aditya Sarode'
-author = 'Aditya Sarode'
-
-# -- General configuration ---------------------------------------------------
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
-
-extensions = [
-    "sphinx.ext.autodoc",
-    "sphinx.ext.napoleon",
-    "sphinx.ext.viewcode",
-]
+project = "Bayaml"
+author = "Aditya Sarode"
+copyright = "2026, Aditya Sarode"
+extensions = ["sphinx.ext.autodoc", "sphinx.ext.napoleon", "sphinx.ext.viewcode"]
 html_theme = "furo"
-html_theme_options = {
-    "navigation_with_keys": True,
-}
-templates_path = ['_templates']
-exclude_patterns = []
+html_theme_options = {"navigation_with_keys": True}
+html_title = "Bayaml | Tabular machine learning with Python and YAML"
+html_short_title = "Bayaml"
 
-
-
-# -- Options for HTML output -------------------------------------------------
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
-
-html_theme = 'alabaster'
-html_static_path = ['_static']
+extensions += ["sphinx_design", "sphinx_sitemap", "sphinxext.opengraph"]
+html_baseurl = "https://adityassarode.github.io/bayaml/"
+html_static_path = ["_static"]
+html_extra_path = ["_extra"]
+html_css_files = ["brand.css"]
+html_logo = "_static/bayaml.png"
+html_favicon = "_static/bayaml.png"
+html_theme_options.update({
+    "source_repository": "https://github.com/adityassarode/bayaml/",
+    "source_branch": "main",
+    "source_directory": "docs/source/",
+    "light_css_variables": {"color-brand-primary": "#144db5", "color-brand-content": "#0d509c"},
+    "dark_css_variables": {"color-brand-primary": "#70f2d4", "color-brand-content": "#87c9ff"},
+})
+sitemap_url_scheme = "{link}"
+ogp_site_url = html_baseurl
+ogp_site_name = "Bayaml"
+ogp_image = "https://raw.githubusercontent.com/adityassarode/bayaml/main/media/intro.png"
+ogp_enable_meta_description = True
+ogp_description_length = 160

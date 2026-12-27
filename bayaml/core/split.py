@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from math import ceil
+
 from sklearn.model_selection import train_test_split
 
 from ..context import Context
@@ -17,12 +19,12 @@ class SplitModule:
         seed = self._ctx.get_seed()
 
         stratify = None
-        is_classification = y.dtype.kind in ("i", "b", "O")
+        is_classification = self._ctx.get_task_type() == "classification"
         if is_classification and y.nunique() > 1:
             class_counts = y.value_counts()
             n_classes = int(y.nunique())
             n_samples = len(y)
-            n_test = int(round(n_samples * float(test_size)))
+            n_test = ceil(n_samples * test_size)
             n_train = n_samples - n_test
             if class_counts.min() >= 2 and n_test >= n_classes and n_train >= n_classes:
                 stratify = y

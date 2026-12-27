@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import itertools
 import random
-from typing import Any, Dict, Iterable, List
+from typing import Any, Dict, List
 
 import pandas as pd
 
@@ -26,6 +26,7 @@ def search(
     folds: int = 5,
     seed: int = 42,
     max_trials: int = 10,
+    task: str | None = None,
 ) -> Dict[str, Any]:
     candidates = _expand_grid(param_grid)
     if search_type == "random" and len(candidates) > max_trials:
@@ -45,10 +46,10 @@ def search(
             model_params=params,
             folds=folds,
             seed=seed,
+            task=task,
         )
 
-        task = cv_result["task"]
-        score_key = "accuracy" if task == "classification" else "r2"
+        score_key = "accuracy" if cv_result["task"] == "classification" else "r2"
         score = float(cv_result["mean_metrics"][score_key])
 
         trials.append({"params": params, "score": score, "cv": cv_result})
@@ -57,6 +58,9 @@ def search(
             best_score = score
             best_params = params
             best_cv = cv_result
+
+    if best_cv is None:
+        raise ValueError("No valid trials. Check parameter grid values and scores.")
 
     return {
         "model": model_name,

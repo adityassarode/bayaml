@@ -39,6 +39,10 @@ class ModelRegistry:
     @classmethod
     def resolve(cls, model_name: str) -> Tuple[BaseBackend, str]:
         if model_name not in cls._models:
+            # Public registrations can arrive after backend initialization.
+            backend = cls._backends.get("sklearn")
+            if backend and model_name in backend.available_models():
+                return backend, model_name
             raise ValueError(f"Model '{model_name}' not registered.")
         backend_name = cls._models[model_name]
         return cls._backends[backend_name], model_name

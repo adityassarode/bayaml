@@ -16,6 +16,9 @@ def test_baya_automl_runs_and_persists(tmp_path: Path) -> None:
         os.chdir(tmp_path)
         result = bayaml(df, target="y", config={"folds": 3})
         assert result["best_model"]
+        cv = result["cv_results"]["logistic_regression"]
+        assert "confusion_matrix" in cv["fold_metrics"][0]
+        assert "confusion_matrix" not in cv["mean_metrics"]
         assert isinstance(result["best_score"], float)
 
         board = load_leaderboard()
@@ -25,8 +28,16 @@ def test_baya_automl_runs_and_persists(tmp_path: Path) -> None:
         os.chdir(cwd)
 
 
-def test_registry_custom_model_registration() -> None:
+def test_registry_custom_model_registration(monkeypatch) -> None:
     from sklearn.tree import DecisionTreeClassifier
 
+    from bayaml import Project, registry
+
+    data = pd.DataFrame({"x": range(16), "y": [0, 1] * 8})
+    project = Project(data, target="y")
+    monkeypatch.setattr(registry, "MODEL_REGISTRY", registry.MODEL_REGISTRY.copy())
     register_model("decision_tree_classifier", DecisionTreeClassifier)
+    project.split.train_test()
+    project.model.create("decision_tree_classifier")
+    assert "accuracy" in project.run()
     assert "decision_tree_classifier" in list_models()

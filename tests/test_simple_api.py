@@ -17,3 +17,4 @@ def test_fluent_bayaml_regression_csv(tmp_path: Path) -> None:
 
     metrics = Bayaml(csv, target="y", test_size=0.25).train("linear_regression").evaluate()
     assert "mse" in metrics
+    assert "r2" not in metrics  # A one-row test split has no defined R².

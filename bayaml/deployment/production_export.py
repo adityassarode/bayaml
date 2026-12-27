@@ -22,7 +22,7 @@ def export_production_bundle(context: Context, output_dir: str) -> Path:
     app_path = out / "app.py"
     app_path.write_text(generate_fastapi_app("model.pkl"), encoding="utf-8")
 
-    requirements = "\n".join(["fastapi", "uvicorn", "numpy", "scikit-learn"]) + "\n"
+    requirements = "\n".join(["fastapi", "uvicorn", "numpy", "pandas", "scikit-learn"]) + "\n"
     (out / "requirements.txt").write_text(requirements, encoding="utf-8")
 
     readme = """Bayaml deployment bundle\n\nRun:\n  pip install -r requirements.txt\n  uvicorn app:app --host 0.0.0.0 --port 8000\n"""

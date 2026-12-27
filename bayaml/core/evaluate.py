@@ -1,32 +1,29 @@
 from __future__ import annotations
 
-from typing import Any, Callable, Dict
 import json
-import pandas as pd
-from tabulate import tabulate
-import numpy as np
-from sklearn.metrics import (
-    mean_squared_error,
-    mean_absolute_error,
-    r2_score,
-    explained_variance_score,
-    median_absolute_error,
-    max_error,
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    balanced_accuracy_score,
-    confusion_matrix,
-    matthews_corrcoef,
-    log_loss,
-    roc_auc_score,
-)
+from typing import Any, Callable, Dict
 
 import numpy as np
+import pandas as pd
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    explained_variance_score,
+    f1_score,
+    log_loss,
+    matthews_corrcoef,
+    max_error,
+    mean_absolute_error,
+    mean_squared_error,
+    median_absolute_error,
+    precision_score,
+    r2_score,
+    recall_score,
+    roc_auc_score,
+)
+from tabulate import tabulate
+
 from ..context import Context
-from ..metrics.classification import accuracy, f1, precision, recall
-from ..metrics.regression import mae, mse, r2
 
 
 class EvaluateModule:
@@ -38,12 +35,16 @@ class EvaluateModule:
             raise RuntimeError(
                 "No predictions found. Run project.model.predict() before evaluation."
             )
+        if self._ctx.get_prediction_scope() != "test":
+            raise RuntimeError(
+                "Run project.model.predict() to restore test predictions."
+            )
         _, _, _, y_test = self._ctx.get_split_data()
         return y_test, self._ctx.get_predictions()
 
     def _format_output(self, metrics: dict, mode: str):
 
-        # Keep logic same, just protect numeric operations
+        self._ctx.set_metrics(metrics)
         numeric_values = [
             v
             for v in metrics.values()
@@ -77,32 +78,6 @@ class EvaluateModule:
             for k, v in metrics.items():
                 print(f"{k:<25} -> {v}")
             print("\nTotal Metrics:", len(metrics))
-
-            if numeric_values:
-                print("Mean of Metrics:", np.mean(numeric_values))
-                print("Std of Metrics:", np.std(numeric_values))
-                print(
-                    "Max Metric:",
-                    max(
-                        (
-                            k
-                            for k in metrics
-                            if isinstance(metrics[k], (int, float))
-                        ),
-                        key=lambda x: metrics[x],
-                    ),
-                )
-                print(
-                    "Min Metric:",
-                    min(
-                        (
-                            k
-                            for k in metrics
-                            if isinstance(metrics[k], (int, float))
-                        ),
-                        key=lambda x: metrics[x],
-                    ),
-                )
 
             return metrics
 
@@ -166,70 +141,54 @@ class EvaluateModule:
             print("\n===== Diagnostic Report =====")
             print("Metric Count:", len(metrics))
 
-            if numeric_values:
-                print("Metric Mean:", np.mean(numeric_values))
-                print("Metric Std:", np.std(numeric_values))
-                print("Metric Variance:", np.var(numeric_values))
-                print(
-                    "Best Metric:",
-                    max(
-                        (
-                            k
-                            for k in metrics
-                            if isinstance(metrics[k], (int, float))
-                        ),
-                        key=lambda x: metrics[x],
-                    ),
-                )
-                print(
-                    "Worst Metric:",
-                    min(
-                        (
-                            k
-                            for k in metrics
-                            if isinstance(metrics[k], (int, float))
-                        ),
-                        key=lambda x: metrics[x],
-                    ),
-                )
-
+            print("Test rows:", len(self._ctx.get_y_test()))
+            print("Estimator:", type(self._ctx.get_model()).__name__)
+            print("Split seed:", self._ctx.get_seed())
+            if "confusion_matrix" in metrics:
+                matrix = np.asarray(metrics["confusion_matrix"])
+                print("Incorrect predictions:", int(matrix.sum() - matrix.trace()))
+                print("Balanced accuracy:", metrics["balanced_accuracy"])
+            else:
+                print("Mean absolute error:", metrics["mae"])
+                print("Mean residual:", metrics["residual_mean"])
             return metrics
 
         raise ValueError(f"Unknown mode: {mode}")
 
     def classification(self, mode="dict"):
-        y_true = self._ctx.get_y_test()
-        y_pred = self._ctx.get_predictions()
+        y_true, y_pred = self._y()
 
         metrics = {
             "accuracy": accuracy_score(y_true, y_pred),
             "precision": precision_score(
                 y_true, y_pred, average="weighted", zero_division=0
             ),
-            "recall": recall_score(
-                y_true, y_pred, average="weighted", zero_division=0
-            ),
+            "recall": recall_score(y_true, y_pred, average="weighted", zero_division=0),
             "f1": f1_score(y_true, y_pred, average="weighted", zero_division=0),
-            "balanced_accuracy": balanced_accuracy_score(y_true, y_pred),
+            # Balanced accuracy averages recall over classes present in the test set.
+            "balanced_accuracy": recall_score(
+                y_true, y_pred, labels=np.unique(y_true), average="macro", zero_division=0
+            ),
             "matthews_corrcoef": matthews_corrcoef(y_true, y_pred),
             "confusion_matrix": confusion_matrix(y_true, y_pred).tolist(),
         }
 
-        try:
-            metrics["roc_auc"] = roc_auc_score(y_true, y_pred)
-        except Exception:
-            pass
-
-        try:
-            metrics["log_loss"] = log_loss(y_true, y_pred)
-        except Exception:
-            pass
+        model = self._ctx.get_model()
+        if hasattr(model, "predict_proba") and len(getattr(model, "classes_", ())) > 1:
+            probabilities = model.predict_proba(self._ctx.get_X_test())
+            classes = model.classes_
+            if np.isin(y_true, classes).all():
+                metrics["log_loss"] = log_loss(y_true, probabilities, labels=classes)
+                if len(np.unique(y_true)) == len(classes):
+                    scores = probabilities[:, 1] if len(classes) == 2 else probabilities
+                    metrics["roc_auc"] = roc_auc_score(
+                        y_true, scores, multi_class="ovr"
+                    )
 
         return self._format_output(metrics, mode)
 
     def regression(self, mode="dict"):
-        y_true = self._ctx.get_y_test()
-        y_pred = self._ctx.get_predictions()
+        y_true, y_pred = self._y()
 
         residuals = y_true - y_pred
 
@@ -238,13 +197,16 @@ class EvaluateModule:
             "rmse": np.sqrt(mean_squared_error(y_true, y_pred)),
             "mae": mean_absolute_error(y_true, y_pred),
             "median_ae": median_absolute_error(y_true, y_pred),
-            "r2": r2_score(y_true, y_pred),
             "explained_variance": explained_variance_score(y_true, y_pred),
             "max_error": max_error(y_true, y_pred),
             "residual_mean": float(np.mean(residuals)),
             "residual_std": float(np.std(residuals)),
             "residual_variance": float(np.var(residuals)),
         }
+
+        # A single observation has no defined R². Keep JSON output finite.
+        if len(y_true) >= 2:
+            metrics["r2"] = r2_score(y_true, y_pred)
 
         return self._format_output(metrics, mode)
 
@@ -259,7 +221,7 @@ class EvaluateModule:
         return value
 
     # compatibility aliases
-    def evaluate_classifier(self) -> Dict[str, float]:
+    def evaluate_classifier(self) -> Dict[str, Any]:
         return self.classification()
 
     def evaluate_regressor(self) -> Dict[str, float]:

@@ -5,9 +5,16 @@ from typing import Any, Mapping, Optional, Union
 
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.metrics import accuracy_score, r2_score
 
-from .automation import ExecutionEngine, ExecutionPlan, IntentParser, PlanBuilder, PlanValidator
+from .automation import (
+    ExecutionEngine,
+    ExecutionPlan,
+    IntentParser,
+    PlanBuilder,
+    PlanValidator,
+)
 from .config import ConfigSchema, load_config, validate_config
 from .context import Context
 from .core import (
@@ -35,6 +42,7 @@ from .hooks import HookManager
 from .integrations import bootstrap_integrations
 from .logging import create_logger
 from .orchestration import Pipeline
+from .threshold import ThresholdPolicy, fit_policy
 from .tracking import Tracker
 from .visualization.graph_manager import GraphManager
 
@@ -48,6 +56,7 @@ class Project:
     Handles data loading, model training, evaluation,
     Auto Mode execution, deployment, and tracking.
     """
+
     def __init__(
         self,
         data: Optional[Union[str, Path, pd.DataFrame]] = None,
@@ -120,14 +129,20 @@ class Project:
     @classmethod
     def from_config(cls, cfg: ConfigInput) -> "Project":
         resolved = cls._coerce_config(cfg)
-        project = cls(data=resolved.data_path, target=resolved.target, seed=resolved.seed)
+        project = cls(
+            data=resolved.data_path,
+            target=resolved.target,
+            seed=resolved.seed,
+            workspace=resolved.workspace,
+        )
+        if resolved.task is not None:
+            project.context.set_task_type(resolved.task)
         project.split.train_test(test_size=resolved.test_size)
-        project.model.create(resolved.model)
+        project.model.create(resolved.model, **resolved.model_params)
         return project
 
-    def run(self) -> dict[str, float]:
+    def run(self) -> dict[str, Any]:
         self.model.train()
-        self.model.predict()
 
         task = self.context.get_task_type()
         metrics = (
@@ -136,6 +151,10 @@ class Project:
             else self.evaluate.regression()
         )
 
+        self.tracker.log_param("task", task)
+        self.tracker.log_param("seed", self.context.get_seed())
+        self.tracker.log_param("target", self.target)
+        self.tracker.log_param("estimator", type(self.context.get_model()).__name__)
         self.tracker.log_metrics(metrics)
         self.tracker.finalize()
         return metrics
@@ -157,6 +176,84 @@ class Project:
             return self.export.onnx.to_onnx(str(out))
         raise ValueError(f"Unsupported export format: {suffix}")
 
+    def plan_workflow(
+        self,
+        instruction: str,
+        *,
+        test_size: float | None = None,
+        seed: int | None = None,
+        model_params: Mapping[str, Any] | None = None,
+    ) -> ExecutionPlan:
+        """Preview ordered steps. Explicit keyword arguments override text settings."""
+        parsed = IntentParser().parse(instruction)
+        if test_size is not None:
+            if not 0 < test_size < 1:
+                raise ValueError("test_size must be between 0 and 1")
+            parsed["test_size"] = test_size
+        if seed is not None:
+            parsed["seed"] = seed
+        parsed["model_params"] = dict(model_params or {})
+        plan = PlanBuilder().build(parsed, self)
+        PlanValidator().validate(plan)
+        return plan
+
+    def execute_workflow(self, plan: ExecutionPlan) -> dict[str, Any]:
+        """Execute a trusted preview once. Reject edited steps or changed in-memory data."""
+        PlanValidator().validate(plan)
+        sources = [s for s in plan.steps if s.name in {"load_matrix", "load_dataset"}]
+        current = PlanBuilder._dataset_hash(self, sources)
+        if (
+            current != plan.dataset_hash
+            or PlanBuilder._plan_hash(current, plan.steps) != plan.plan_hash
+        ):
+            raise ValueError("Workflow or data changed. Preview the workflow again.")
+        if self.context.is_split:
+            raise RuntimeError("Use a fresh Project for each workflow.")
+        return ExecutionEngine(self).execute(plan)
+
+    def tune_threshold(
+        self,
+        instruction: str | None = None,
+        *,
+        miss_cost: float,
+        false_alarm_cost: float,
+        positive_label: Any = 1,
+        folds: int = 5,
+        estimator: Any = None,
+        model_params: Mapping[str, Any] | None = None,
+    ) -> ThresholdPolicy:
+        """Fit a binary classifier and minimize out-of-fold misclassification cost.
+
+        Give the project training rows only. Use policy.evaluate(test) on
+        independently held-out data. This method leaves project state unchanged.
+        """
+        if self.context.is_split:
+            raise RuntimeError("Start a fresh project with training rows only.")
+        return fit_policy(
+            self.context.ensure_dataframe(), self.context.get_target(),
+            self.context.get_seed(), instruction, estimator, model_params,
+            positive_label, miss_cost, false_alarm_cost, folds,
+        )
+
+    def train_and_evaluate(
+        self,
+        model: str,
+        *,
+        task: str | None = None,
+        test_size: float = 0.2,
+        model_params: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Split, train and log a named estimator while retaining the fitted project."""
+        if self.context.is_split:
+            raise RuntimeError(
+                "Use a fresh Project or call run() on the prepared split."
+            )
+        if task is not None:
+            self.context.set_task_type(task)
+        self.split.train_test(test_size=test_size)
+        self.model.create(model, **dict(model_params or {}))
+        return self.run()
+
     def auto(
         self,
         instruction: str,
@@ -167,17 +264,14 @@ class Project:
         if mode not in {"safe", "fast", "teach", "production"}:
             raise ValueError("mode must be one of: safe, fast, teach, production")
 
-        parser = IntentParser()
-        parsed = parser.parse(instruction)
-        plan = PlanBuilder().build(parsed, self)
+        plan = self.plan_workflow(instruction)
 
         if preview:
             return plan
         if not auto_confirm:
             return {"plan": plan, "status": "confirmation_required"}
 
-        PlanValidator().validate(plan)
-        result = ExecutionEngine(self).execute(plan)
+        result = self.execute_workflow(plan)
 
         if mode == "production":
             result["guardian"] = self.guardian()
@@ -204,7 +298,11 @@ class Project:
         numeric = df.select_dtypes(include="number")
 
         if target in numeric.columns:
-            corr = numeric.drop(columns=[target], errors="ignore").corrwith(numeric[target]).abs()
+            corr = (
+                numeric.drop(columns=[target], errors="ignore")
+                .corrwith(numeric[target])
+                .abs()
+            )
             max_corr = float(corr.max()) if not corr.empty else 0.0
             metrics["max_feature_target_corr"] = max_corr
             if max_corr > 0.95:
@@ -234,7 +332,11 @@ class Project:
                 if train_score - test_score > 0.1:
                     warnings.append("Overfitting risk: train/test gap above 0.1")
 
-        feature_corr = numeric.drop(columns=[target], errors="ignore").corr().abs() if not numeric.empty else pd.DataFrame()
+        feature_corr = (
+            numeric.drop(columns=[target], errors="ignore").corr().abs()
+            if not numeric.empty
+            else pd.DataFrame()
+        )
         max_pair_corr = 0.0
         if not feature_corr.empty:
             mask = np.triu(np.ones(feature_corr.shape), k=1).astype(bool)
@@ -268,15 +370,11 @@ class Project:
         if model is None:
             raise RuntimeError("Create and train a model before stability analysis.")
 
-        model_map = {
-            "LogisticRegression": "logistic_regression",
-            "LinearRegression": "linear_regression",
-            "RandomForestClassifier": "random_forest_classifier",
-            "RandomForestRegressor": "random_forest_regressor",
-        }
-        model_name = model_map.get(type(model).__name__)
-        if model_name is None:
-            raise RuntimeError("Stability supports built-in sklearn models only.")
+        if n_runs < 1:
+            raise ValueError("n_runs must be positive.")
+        if not self.context.is_fitted:
+            raise RuntimeError("Train a model before stability analysis.")
+        holdout_rows = len(self.context.get_y_test())
 
         base_seed = self.context.get_seed()
         task = self.context.get_task_type() or "classification"
@@ -286,16 +384,30 @@ class Project:
 
         scores: list[float] = []
         for i in range(n_runs):
-            probe = Project(df, target=target, seed=base_seed + i, workspace=self.context.get_workspace())
-            probe.split.train_test(test_size=0.2)
-            probe.model.create(model_name)
+            probe = Project(
+                df,
+                target=target,
+                seed=(base_seed + i) % 2**32,
+                workspace=self.context.get_workspace(),
+            )
+            probe.context.set_task_type(task)
+            probe.split.train_test(test_size=holdout_rows / len(df))
+            probe.context.set_model(clone(model), self.context.get_backend())
             probe.model.train()
-            metrics = probe.evaluate.classification() if task == "classification" else probe.evaluate.regression()
+            metrics = (
+                probe.evaluate.classification()
+                if task == "classification"
+                else probe.evaluate.regression()
+            )
+            if key not in metrics:
+                raise ValueError(
+                    "Stability requires at least two regression test rows."
+                )
             scores.append(float(metrics[key]))
 
         mean_metric = float(np.mean(scores))
         std_metric = float(np.std(scores))
-        stability_score = 1.0 - (std_metric / (mean_metric + 1e-6))
+        stability_score = 1.0 - (std_metric / (abs(mean_metric) + 1e-6))
         stability_score = float(max(0.0, min(1.0, stability_score)))
 
         return {

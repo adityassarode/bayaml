@@ -101,7 +101,13 @@ class Context:
         if self._dataframe is None or self._target is None:
             return
         kind = self._dataframe[self._target].dtype.kind
-        self._task_type = "classification" if kind in ("i", "b", "O") else "regression"
+        self._task_type = "classification" if kind in ("i", "u", "b", "O") else "regression"
+
+    def set_task_type(self, task: str) -> None:
+        self._ensure_mutable()
+        if task not in ("classification", "regression"):
+            raise ValueError("task must be classification or regression")
+        self._task_type = task
 
     def get_task_type(self) -> Optional[str]:
         return self._task_type
@@ -122,6 +128,10 @@ class Context:
 
     def set_model(self, model: Any, backend: Any) -> None:
         self._ensure_mutable()
+        self._is_fitted = False
+        self._predictions = None
+        self._prediction_scope = None
+        self._metrics = {}
         self._model = model
         self._backend = backend
 

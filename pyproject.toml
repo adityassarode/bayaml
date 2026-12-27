@@ -1,21 +1,21 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "bayaml"
 version = "0.1.6"
-description = "Bayaml is a lightweight ML & AI orchestration framework that automates data loading, preprocessing, model training, evaluation, and deployment through a deterministic, privacy-safe Auto Mode with built-in AutoML. Built and maintained by Aditya Sarode."
+description = "Train and test scikit-learn models on tabular data with short English instructions, Python or YAML. Inspect each step before training."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Aditya Sarode" }]
-keywords = ["machine-learning", "data-science", "mlops", "orchestration", "pipeline", "framework", "ai", "bayaml", "BAYAML"]
+keywords = ["scikit-learn", "automl", "tabular-data", "cross-validation", "classification", "regression", "machine-learning-pipelines", "yaml"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
@@ -36,18 +36,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "mypy"]
+dev = ["pytest", "pytest-cov", "ruff", "mypy", "build"]
+docs = ["sphinx>=7", "furo", "sphinx-design", "sphinx-sitemap", "sphinxext-opengraph"]
+excel = ["openpyxl", "xlrd"]
+onnx = ["skl2onnx", "onnx"]
 viz = ["seaborn", "plotly"]
 deep = ["tensorflow", "torch"]
 
 [project.urls]
-GitHub = "https://github.com/adityassarode"
+Changelog = "https://github.com/adityassarode/bayaml/blob/main/CHANGELOG.md"
 Repository = "https://github.com/adityassarode/bayaml"
 Documentation = "https://adityassarode.github.io/bayaml"
 Issues = "https://github.com/adityassarode/bayaml/issues"
-Instagram = "https://www.instagram.com/adityassarode"
-Buymeacoffee = "https://www.buymeacoffee.com/adityassarode"
-Ko-fi = "https://ko-fi.com/adityassarode"
 
 
 [project.scripts]

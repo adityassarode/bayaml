@@ -11,7 +11,7 @@ from .project import Project
 
 def _task_type(df: pd.DataFrame, target: str) -> str:
     kind = df[target].dtype.kind
-    return "classification" if kind in ("i", "b", "O") else "regression"
+    return "classification" if kind in ("i", "u", "b", "O") else "regression"
 
 
 def run_cv(
@@ -21,20 +21,29 @@ def run_cv(
     model_params: Dict[str, Any] | None = None,
     folds: int = 5,
     seed: int = 42,
+    task: str | None = None,
 ) -> Dict[str, Any]:
     """Run KFold/StratifiedKFold CV by wrapping Project per fold."""
     df = data.copy()
     params = dict(model_params or {})
-    task = _task_type(df, target)
+    task = task or _task_type(df, target)
 
     X = df.drop(columns=[target])
     y = df[target]
 
-    max_folds = len(df)
+    # R² needs at least two observations per validation fold.
+    max_folds = len(df) // 2
     if task == "classification":
         min_class = int(y.value_counts().min())
-        max_folds = min(max_folds, min_class)
-    folds = max(2, min(int(folds), max_folds))
+        max_folds = min_class if y.nunique() >= 2 else 0
+    if task not in ("classification", "regression"):
+        raise ValueError("task must be classification or regression")
+    if folds < 2 or max_folds < 2:
+        raise ValueError(
+            "CV needs at least two folds, two samples per class "
+            "and two classes, or four rows for regression."
+        )
+    folds = min(int(folds), max_folds)
 
     splitter = (
         StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
@@ -42,13 +51,14 @@ def run_cv(
         else KFold(n_splits=folds, shuffle=True, random_state=seed)
     )
 
-    fold_metrics: list[Dict[str, float]] = []
+    fold_metrics: list[Dict[str, Any]] = []
 
     for train_idx, test_idx in splitter.split(X, y):
         fold_df = df.iloc[train_idx.tolist() + test_idx.tolist()].reset_index(drop=True)
         n_train = len(train_idx)
 
         project = Project(fold_df, target=target, seed=seed)
+        project.context.set_task_type(task)
         X_all = project.context.get_dataframe().drop(columns=[target])
         y_all = project.context.get_dataframe()[target]
 
@@ -66,9 +76,14 @@ def run_cv(
             if task == "classification"
             else project.evaluate.evaluate_regressor()
         )
-        fold_metrics.append({k: float(v) for k, v in metrics.items()})
+        fold_metrics.append(metrics)
 
-    keys = sorted(fold_metrics[0].keys()) if fold_metrics else []
+    # Keep matrices per fold. Only aggregate scalar metrics present in every fold.
+    keys = [
+        key
+        for key in fold_metrics[0]
+        if all(isinstance(m.get(key), (int, float, np.number)) for m in fold_metrics)
+    ]
     mean_metrics = {k: float(np.mean([m[k] for m in fold_metrics])) for k in keys}
     std_metrics = {k: float(np.std([m[k] for m in fold_metrics])) for k in keys}
 

@@ -16,13 +16,12 @@ def quick_train(
     model: str,
     test_size: float = 0.2,
     **kwargs: Any,
-) -> Dict[str, float]:
+) -> Dict[str, Any]:
     """Train and evaluate a model in a single call using the Project engine."""
     project = Project(data=data, target=target)
     project.split.train_test(test_size=test_size)
     project.model.create(model, **kwargs)
     project.model.train()
-    project.model.predict()
 
     task = project.context.get_task_type()
     if task == "classification":
@@ -53,10 +52,9 @@ class Bayaml:
     def train(self, model: str, **kwargs: Any) -> "Bayaml":
         self._project.model.create(model, **kwargs)
         self._project.model.train()
-        self._project.model.predict()
         return self
 
-    def evaluate(self) -> Dict[str, float]:
+    def evaluate(self) -> Dict[str, Any]:
         task = self._project.context.get_task_type()
         if task == "classification":
             return self._project.evaluate.classification()

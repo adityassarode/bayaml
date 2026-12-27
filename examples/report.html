@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bayaml • Iris classification report</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090f25;color:#eff6ff;font:18px/1.48 "Liberation Sans",Arial,sans-serif}
+main{max-width:1320px;margin:auto;padding:30px 66px}header,nav,footer,.brand,.line,.stats{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-size:34px;font-weight:700;letter-spacing:-1.3px;gap:5px}.brand img{width:63px}
+nav{gap:5px;border-radius:14px;background:#141e36;padding:5px}button{background:transparent;color:#b6c4de;font:inherit;font-weight:bold;border:0;padding:10px 21px;border-radius:11px;cursor:pointer}
+button[aria-pressed=true]{background:#293856;color:white}button:hover{color:#6cf5cd}
+.tag,small,footer,code{font-family:"Liberation Mono",monospace}.tag,small{font-size:14px;font-weight:bold;letter-spacing:1.7px;text-transform:uppercase;color:#5ef3c5}.tag{border:1px solid #245457;padding:8px 15px;border-radius:24px}
+h1{font-size:54px;letter-spacing:-2px;margin:8px 0 0;line-height:1.13}h2{font-size:25px;margin:0 0 19px;letter-spacing:-.5px}
+p{color:#b0c0dc;margin:10px 0 0;font-size:20px}.intro{margin:44px 0 33px}
+.grid{display:grid;grid-template-columns:1.19fr 1fr;gap:22px}.panel{background:linear-gradient(135deg,#17243f,#101932);border:1px solid #2a3957;border-radius:23px;padding:31px 34px}
+b{color:#61f1c9}.metric{font-size:77px;font-weight:700;line-height:1.16;letter-spacing:-4px;color:#6bf3cf;margin:10px 0}
+.stats{border-top:1px solid #34405b;margin-top:28px;padding-top:20px}.stats strong{font-size:27px;display:block}.stats span,footer{font-size:16px;color:#adbcd6}
+.matrix{display:grid;grid-template-columns:1.35fr repeat(3,1fr);gap:7px;text-align:center;align-items:center;font-size:15px;color:#bdcce4}.cell{background:#243351;border-radius:10px;font-size:24px;padding:14px 0;color:#afbfda;font-weight:bold}.diagonal{background:#68efd0;color:#0a3341}.miss{background:#a49aff;color:#1e1a41}
+footer{margin-top:32px;border-top:1px solid #2c3750;padding-top:19px;font-size:15px}
+code{display:block;color:#91aaff;font-size:18px;white-space:pre-wrap}em{color:#6af0cd;font-style:normal}
+.quote{font-size:26px;line-height:1.36;margin:15px 0 24px}.step{display:flex;gap:22px;align-items:center;padding:6px 0;font:17px "Liberation Mono",monospace}
+.step span{color:#6beaCA;font-size:14px}.step i{margin-left:auto;color:#7990bc;font-style:normal}
+.bar{height:13px;background:#303f60;border-radius:9px;margin-top:10px}.bar div{height:100%;background:#919efa;border-radius:9px}.ranking:first-of-type .bar div{background:#61f1c9}
+.ranking{margin:18px 0}.ranking .line{font-size:19px}.folds{display:flex;gap:12px;align-items:end;height:168px;margin-top:20px}.folds div{flex:1;text-align:center;font-size:15px}.folds i{display:block;background:linear-gradient(#7cf3d5,#48aab1);border-radius:7px 7px 0 0;margin:7px auto;width:82%}.muted{color:#bac8df;font-size:16px}.winner{font-size:25px;color:#73f0cf;font-weight:bold}
+[hidden]{display:none!important}
+@media screen and (max-width:960px){main{padding:24px}.grid{grid-template-columns:1fr}header,footer{flex-wrap:wrap}.tag{display:none}h1{font-size:38px}.panel{padding:22px}.matrix{font-size:12px}button{padding:9px;font-size:15px}.stats{flex-wrap:wrap}.intro{margin:26px 0}code,.step{font-size:14px}.matrix{gap:4px}.metric{font-size:58px}.step i{display:none}}
+</style></head>
+<body><main><header><div class="brand"><img src="data:image/png;base64,__LOGO__" alt="">Bayaml</div>
+<nav aria-label="Report views"><button>Workflow</button><button>Comparison</button><button>Evaluation</button></nav><div class="tag">Iris / 150 rows</div></header>
+<section hidden><div class="intro"><small>01 / Workflow preview</small><h1>From a sentence to a training plan</h1><p>Review the target, model and split before fitting the classifier.</p></div>
+<div class="grid"><article class="panel"><small>Instruction</small><div class="quote" id="promptText"></div>
+<code>plan = project.<em>plan_workflow</em>(instruction)
+result = project.<em>execute_workflow</em>(plan)</code>
+<div class="stats" id="sizes"></div></article>
+<article class="panel"><h2>Execution order</h2><div id="steps"></div></article></div></section>
+<section hidden><div class="intro"><small>02 / Model comparison</small><h1>Which classifier scored highest?</h1><p>Five stratified folds on the training set. The final 30 flowers stay out of model selection.</p></div>
+<div class="grid"><article class="panel"><h2>Mean validation accuracy</h2><div id="ranking"></div><div class="muted">Accuracy scale from 0% to 100%</div></article>
+<article class="panel"><small>Highest mean score</small><div class="winner" id="best"></div><div class="folds" id="folds"></div><p class="muted">24 validation rows per fold</p></article></div></section>
+<section><div class="intro"><small>03 / Held-out evaluation</small><h1 id="headline"></h1><p id="subtitle"></p></div>
+<div class="grid"><article class="panel"><small>Test accuracy</small><div class="metric" id="accuracy"></div><p id="finding"></p><div class="stats" id="summary"></div></article>
+<article class="panel"><h2>Confusion matrix</h2><div class="matrix" id="matrix"></div><p class="muted">Rows show actual species. Columns show predictions.</p></article></div></section>
+<footer><span>github.com/adityassarode/bayaml</span><span id="signature"></span></footer>
+</main><script>
+const data=__RESULTS__, m=data.metrics, best=data.rows[0], names={svm_classifier:"Support vector machine",logistic_regression:"Logistic regression",random_forest_classifier:"Random forest"};
+const el=id=>document.getElementById(id), pct=n=>(n*100).toFixed(1)+'%';
+function stats(id,values){el(id).innerHTML=Object.entries(values).map(([key,value])=>`<div><strong>${value}</strong><span>${key}</span></div>`).join('')}
+el('promptText').textContent='“'+data.instruction+'”';
+stats('sizes',{'Training rows':data.train,'Test rows':data.test,Features:data.features});
+el('steps').innerHTML=data.steps.map((step,i)=>`<div class="step"><span>0${i+1}</span>${step}<i>✓</i></div>`).join('');
+el('ranking').innerHTML=data.rows.map(r=>`<div class="ranking"><div class="line"><strong>${names[r.name]}</strong><b>${pct(r.score)}</b></div><div class="bar"><div style="width:${r.score*100}%"></div></div></div>`).join('');
+el('best').textContent=names[best.name];el('folds').innerHTML=best.folds.map((f,i)=>`<div>${pct(f)}<i style="height:${f*110}px"></i>Fold ${i+1}</div>`).join('');
+el('headline').textContent=`${Math.round(m.accuracy*data.test)} of ${data.test} flowers classified correctly`;
+el('subtitle').textContent=names[best.name]+'  ·  Iris species classification  ·  Stratified 80/20 split';
+el('accuracy').textContent=pct(m.accuracy);
+stats('summary',{'Weighted precision':pct(m.precision),'Weighted recall':pct(m.recall),'Weighted F1':m.f1.toFixed(3)});
+let cells='<span></span>'+data.classes.map(c=>`<span>${c}</span>`).join(''),errors=[];
+m.confusion_matrix.forEach((row,i)=>{cells+=`<span>${data.classes[i]}</span>`;row.forEach((n,j)=>{cells+=`<div class="cell ${i===j?'diagonal':n?'miss':''}">${n}</div>`;if(i!==j&&n)errors.push(`${n} ${data.classes[i]} classified as ${data.classes[j]}`)})});
+el('matrix').innerHTML=cells;el('finding').textContent=errors.length?errors.join(' · ')+'.':'All test labels matched.';
+el('signature').textContent='Seed 42  /  Plan '+data.hash.slice(0,12);
+const buttons=[...document.querySelectorAll('button')];
+function view(n){buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));document.querySelectorAll('section').forEach((s,i)=>s.hidden=i!==n)}
+buttons.forEach((b,i)=>b.onclick=()=>view(i));view(2);
+</script></body></html>

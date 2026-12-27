@@ -1,383 +1,114 @@
+<img src="https://raw.githubusercontent.com/adityassarode/bayaml/main/docs/source/_static/bayaml.png" alt="Bayaml logo" width="88">
+
 # Bayaml
-<p align="center">  
-  
-<a href="https://pypi.org/project/bayaml/">  
-  <img src="https://img.shields.io/pypi/v/bayaml?style=for-the-badge&color=blue&label=PyPI" />  
-</a>  
-  
-<a href="https://github.com/adityassarode">  
-  <img src="https://img.shields.io/badge/GitHub-adityassarode-black?style=for-the-badge&logo=github&logoColor=white" />  
-</a>  
-  
-  <a href="https://adityassarode.github.io/bayaml/" target="_blank">
-    <img src="https://img.shields.io/badge/📘%20Read%20Documentation-0A66C2?style=for-the-badge&logo=readthedocs&logoColor=white" />
-  </a>
 
-<a href="https://www.instagram.com/adityassarode">  
-  <img src="https://img.shields.io/badge/Instagram-@adityassarode-E4405F?style=for-the-badge&logo=instagram&logoColor=white" />  
-</a>  
-  
-<a href="https://www.buymeacoffee.com/adityassarode">  
-  <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-yellow?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" />  
-</a>  
-  
-<a href="https://ko-fi.com/adityassarode">  
-  <img src="https://img.shields.io/badge/Ko--fi-Support-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" />  
-</a>  
-  
-</p>  
+**Train a model with one sentence.** Bayaml is a Python library for machine learning on tables. Give it a CSV and tell it what to predict. It splits the data, trains a scikit-learn model and tests it locally.
 
---- -
+[Documentation](https://adityassarode.github.io/bayaml/) · [Explore the housing demo](https://adityassarode.github.io/bayaml/housing.html) · [Compare the Python scripts](https://github.com/adityassarode/bayaml/tree/main/examples/housing) · [Issues](https://github.com/adityassarode/bayaml/issues)
 
-Bayaml is a lightweight ML & AI orchestration framework designed for structured, reproducible, and deployable machine learning workflows.
+![Bayaml turns the instruction “Estimate price with a random forest” into a model that estimates $138,414 for the first test home in Ames.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/intro.png)
 
-It features a deterministic execution engine and an intelligent Auto Mode (.auto()) that interprets structured instructions using rule-based NLP, without relying on external AI services, ensuring your data remains completely local and secure.
+Want to predict which customers might cancel? Use classification. Need an estimate of hourly bike rentals? Use regression. [Try both tasks](https://github.com/adityassarode/bayaml/tree/main/examples/nlp) with a local, rule-based parser. No API key is required. You can inspect the plan before training, compare models on the same validation folds or configure a repeatable workflow in YAML.
 
-Auto Mode automatically manages data loading, safe preprocessing, task detection (classification or regression), structured pipeline construction, model training, evaluation, and deployment.
+## Installation
 
-Bayaml includes built-in AutoML capabilities such as model comparison, cross-validation, leaderboard tracking, and best-model selection, all executed within reproducible, hash-based execution plans.
+Use Python 3.9 or newer. To install the published package, run the following in a virtual environment.
 
-It provides structured APIs across simple, fluent, and advanced orchestration layers, along with natural-language-driven ML pipelines and export options including REST deployment and ONNX.
-
-Bayaml is built to bring automation, structure, reproducibility, and privacy to modern ML systems.
-
-It combines:
-
-AutoML
-
-Natural language ML pipelines
-
-Deterministic execution plans
-
-Model deployment
-
-Modular pipeline control
-
-
-Designed for engineers, researchers, startups, and ML teams.
-
-
----
-
-🔎 Why Bayaml?
-
-Modern ML pipelines are often:
-
-Hard to reproduce
-
-Poorly structured
-
-Over-engineered
-
-Difficult to deploy
-
-
-Bayaml provides a clean orchestration layer on top of scikit-learn to make ML:
-
-Reproducible
-
-Structured
-
-Deterministic
-
-Deployable
-
-
-Without sacrificing flexibility.
-
-
----
-
-🧠 Natural Language ML (.auto())
-
-Train models using structured instructions:
-
-```python
-from bayaml import Project
-
-p = Project()
-
-result = p.auto(
-    "use https://raw.githubusercontent.com/mwaskom/seaborn-data/master/tips.csv "
-    "treat tip as target "
-    "train regression model using linear regression"
-)
-
-print(result)
+```bash
+python -m pip install bayaml
+python -m bayaml info
 ```
 
-What Happens Automatically
+The examples below use the current source API. If your release lacks `tune_threshold`, `plan_workflow` or `compare_models`, install from the repository root with `python -m pip install -e .`.
 
-Dataset loading (CSV, URL, DataFrame)
+## Start with a question
 
-Target detection
-
-Task detection (classification/regression)
-
-Automatic categorical encoding
-
-Safe pipeline ordering
-
-Train-test split
-
-Model training
-
-Evaluation
-
-Deterministic plan hashing
-
-
-This makes Bayaml a lightweight AutoML orchestration engine.
-
-
----
-
-📊 Execution Plan Preview
-
-Preview generated pipelines before execution:
+Can four flower measurements predict the species? The data ships with scikit-learn. The parser runs locally and requires no API key.
 
 ```python
-plan = p.auto(
-    "use data.csv treat price as target train regression model",
-    preview=True
-)
+from sklearn.datasets import load_iris
+from bayaml import Project
 
+flowers = load_iris(as_frame=True).frame.rename(columns={"target": "species"})
+project = Project(flowers, workspace="runs")
+plan = project.plan_workflow(
+    "Classify species with an SVM, hold out 20%, seed 42, evaluate as dict"
+)
 for step in plan.steps:
-    print(step.name)
-```
-Bayaml builds a deterministic execution plan with hashing for reproducibility.
+    print(step.name, step.params)
 
-
----
-
-⚙️ Core Capabilities
-
-✔ Structured ML Orchestration
-
-Layered architecture wrapping a deterministic execution engine.
-
-✔ Auto Encoding
-
-Categorical columns are automatically encoded before model training.
-
-✔ Auto Task Detection
-
-Classification vs regression inferred automatically.
-
-✔ AutoML Engine
-
-Model comparison, leaderboard tracking, cross-validation.
-
-✔ Model Deployment
-
-Export models for production use.
-
-
----
-
-🚀 Deployment
-
-### REST Deployment
-
-```python
-p.auto(
-    "use data.csv treat target as target "
-    "train classification model "
-    "deploy as rest"
-)
+result = project.execute_workflow(plan)
+print(result["metrics"]["confusion_matrix"])
+project.export.pdf.to_pdf("iris.pdf")
 ```
 
-Generates a deployable REST bundle.
+Review the plan before executing it. Auto Mode recognizes a [documented vocabulary](https://adityassarode.github.io/bayaml/automode.html). It may ignore unsupported phrases. Use trusted instructions, especially when loading a URL or writing a file.
 
+## Choose what mistakes cost
 
----
+In the Scania truck maintenance example, missing a fault costs as much as 50 unnecessary inspections. Bayaml uses validation results to choose when to flag a truck. You can change the cost ratio and review the tradeoff without fitting the model again.
 
-### ONNX Export (Edge / C++ Ready)
+[Run the benchmark](https://github.com/adityassarode/bayaml/tree/main/examples/maintenance) · [Choose your own costs](https://adityassarode.github.io/bayaml/thresholds.html)
 
-```python
-p.auto(
-    "use data.csv treat target as target "
-    "train regression model "
-    "deploy in c++"
-)
-```
+## Choose the estimator yourself
 
-Exports model as ONNX.
-
-
----
-
-📦 Installation
-
-```bash
-pip install bayaml
-```
-
-Dependencies:
-
-*   pandas
-*   numpy
-*   scikit-learn
-*   matplotlib
-*   pyyaml
-
-
----
-
-🧩 API Layers
-
-Bayaml supports three levels of abstraction.
-
-
----
-
-### 1️⃣ Simple API
-
-```python
-from bayaml import quick_train
-
-metrics = quick_train(
-    data="data.csv",
-    target="Target",
-    model="linear_regression"
-)
-```
-
----
-
-### 2️⃣ Fluent API
-
-```python
-from bayaml import Bayaml
-
-metrics = (
-    Baya("data.csv", target="Target")
-    .train("logistic_regression")
-    .evaluate()
-)
-```
-
----
-
-### 3️⃣ Advanced Orchestration API
+For repeatable experiments, specify the task, split, seed, and estimator parameters. Each project owns one split. The fitted model and test predictions remain accessible after evaluation.
 
 ```python
 from bayaml import Project
+from sklearn.datasets import load_diabetes
 
-project = Project()
-project.data.load("data.csv")
-project.data.set_target("Target")
-project.split.train_test()
-project.model.create("linear_regression")
-project.model.train()
-project.evaluate.evaluate_regressor()
+data = load_diabetes(as_frame=True).frame
+experiment = Project(data, target="target", seed=42, workspace="runs")
+metrics = experiment.train_and_evaluate(
+    "random_forest_regressor",
+    task="regression",
+    test_size=0.2,
+    model_params={"n_estimators": 100, "max_depth": 5},
+)
+print(round(metrics["mae"], 2))
+print(experiment.context.get_predictions()[:3])
 ```
-Full modular control.
 
+The tracker records the run in `runs/tracking/<run_id>/run.json`. For your own data, replace the DataFrame with a local CSV path. Supply numeric features and handle missing values before manual training.
 
----
-
-🤖 AutoML
+## Compare models on the training rows
 
 ```python
-from bayaml import automl
+from bayaml import compare_models
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
 
-result = automl(
-    data="data.csv",
-    target="Target"
+df = load_iris(as_frame=True).frame
+train, test = train_test_split(df, test_size=0.2, stratify=df.target, random_state=42)
+search = compare_models(
+    train, target="target", folds=5, seed=42, workspace="runs",
+    models=["svm_classifier", "random_forest_classifier"],
 )
-
-print(result["best_model"])
-print(result["best_score"])
+for candidate in search["leaderboard"]:
+    print(candidate["model"], f"{candidate['score']:.1%}")
 ```
 
-Includes:
+The leaderboard ranks mean validation accuracy for classification and mean R² for regression. Fit the chosen configuration on the training rows before evaluating it once on `test`. [Read the full walkthrough](https://adityassarode.github.io/bayaml/automl.html).
 
-*   Cross-validation
-*   Model comparison
-*   Leaderboard generation
-*   Best model selection
-*   Run tracking
-
-
----
-
-📤 Export System
-
-Export metrics, predictions, and reports:
-
-*   CSV
-*   JSON
-*   Excel (XLSX)
-*   PDF
-*   DOCX
-*   PNG / JPG
-
-
----
-
-🏗 Architecture
-
-Core Engine
-↓
-Execution Plan Builder
-↓
-Deterministic Plan Hashing
-↓
-Project API
-↓
-AutoML / CLI / Simple API
-
-All APIs wrap the same deterministic engine.
-
-No duplicated logic.
-
-
----
-
-🔐 Reproducibility
-
-Every `.auto()` run generates:
-
-*   Dataset hash
-*   Plan hash
-*   Ordered execution steps
-
-Ensuring reproducible ML workflows.
-
-
----
-
-👨‍💻 Developer Setup
+## Use the command line
 
 ```bash
-git clone https://github.com/adityassarode/bayaml
-cd bayaml
-pip install -e .[dev]
-pytest
+bayaml plan "Use flowers.csv and classify species with a random forest, 80/20 split"
+bayaml registry list-models
+bayaml leaderboard --workspace runs
 ```
 
----
+`bayaml plan` prints JSON without reading the CSV or fitting a model. For recurring jobs, see the [YAML guide](https://adityassarode.github.io/bayaml/cli.html) for `bayaml run` and `bayaml automl`.
 
-📈 Positioning
+## Explore further
 
-Bayaml is ideal for:
+| I want to… | Guide |
+| --- | --- |
+| Prepare features and prevent leakage | [Data preparation](https://adityassarode.github.io/bayaml/introduction.html) |
+| Control individual steps or register a model | [Developer guide](https://adityassarode.github.io/bayaml/developer.html) |
+| Interpret a report or debug a failed run | [Troubleshooting](https://adityassarode.github.io/bayaml/troubleshooting.html) |
+| Serve predictions or convert to ONNX | [Deployment](https://adityassarode.github.io/bayaml/deployment.html) |
+| Run tests or build documentation | [Contributing](https://github.com/adityassarode/bayaml/blob/main/CONTRIBUTING.md) |
 
-*   ML engineers building reproducible pipelines
-*   Startups needing fast ML deployment
-*   Data scientists wanting structured automation
-*   Teams needing deterministic ML workflows
-
-
----
-
-📄 License
-
-MIT License
-
-
----
-
-👤 Author
-
-Bayaml is built and maintained by Aditya Sarode, focused on scalable AI systems, ML architecture, and production-ready engineering.
+Created by [Aditya Sarode](https://github.com/adityassarode). Distributed under the [MIT license](https://github.com/adityassarode/bayaml/blob/main/LICENSE).

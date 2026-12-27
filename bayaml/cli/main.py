@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
-import webbrowser
+import json
+from dataclasses import asdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from bayaml import __author__, __version__, info
 from bayaml.cli.commands import (
@@ -13,11 +15,12 @@ from bayaml.cli.commands import (
 )
 from bayaml.integrations import bootstrap_integrations
 from bayaml.integrations.model_registry import ModelRegistry
+from bayaml.project import Project
 
 
 def banner() -> str:
     return (
-        "Bayaml is a lightweight ML & AI orchestration framework that automates data loading, preprocessing, model training, evaluation, and deployment through a deterministic, privacy-safe Auto Mode with built-in AutoML. Built and maintained by Aditya Sarode.\n"
+        "Train, evaluate and compare models on tabular data.\n"
         f"Version : {__version__}\n"
         f"Author  : {__author__}\n"
         "GitHub : https://github.com/adityassarode"
@@ -26,11 +29,16 @@ def banner() -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="bayaml", description="Bayaml is a lightweight ML & AI orchestration framework that automates data loading, preprocessing, model training, evaluation, and deployment through a deterministic, privacy-safe Auto Mode with built-in AutoML. Built and maintained by Aditya Sarode."
+        prog="bayaml", description="Train, evaluate and compare models on tabular data."
     )
     parser.add_argument("--banner", action="store_true", help="Print framework banner")
 
     sub = parser.add_subparsers(dest="command")
+
+    preview = sub.add_parser(
+        "plan", help="Print the workflow as JSON without running it"
+    )
+    preview.add_argument("instruction", help="Quoted training instruction")
 
     run_cmd = sub.add_parser("run", help="Run training/evaluation from config")
     run_cmd.add_argument("config", type=str)
@@ -38,7 +46,8 @@ def main() -> None:
     automl_cmd = sub.add_parser("automl", help="Run AutoML from workflow config")
     automl_cmd.add_argument("config", type=str)
 
-    sub.add_parser("leaderboard", help="Print latest leaderboard entries")
+    board_cmd = sub.add_parser("leaderboard", help="Print latest leaderboard entries")
+    board_cmd.add_argument("--workspace", type=Path)
 
     viz_cmd = sub.add_parser("visualize", help="Visualization commands")
     viz_cmd.add_argument("target", choices=["leaderboard"])
@@ -54,6 +63,15 @@ def main() -> None:
     if args.banner:
         print(banner())
 
+    if args.command == "plan":
+        with TemporaryDirectory() as workspace:
+            try:
+                plan = Project(workspace=workspace).plan_workflow(args.instruction)
+            except ValueError as exc:
+                parser.error(str(exc))
+            print(json.dumps(asdict(plan), indent=2))
+        return
+
     if args.command == "run":
         project = run_from_config(Path(args.config))
         print(f"Run completed. Tracker run_id={project.tracker.run_id}")
@@ -68,7 +86,7 @@ def main() -> None:
         return
 
     if args.command == "leaderboard":
-        board = show_leaderboard()
+        board = show_leaderboard(args.workspace)
         if not board:
             print("No leaderboard runs found.")
         else:
@@ -92,8 +110,6 @@ def main() -> None:
 
     if args.command == "info":
         info(open_website=bool(args.open_website))
-        if args.open_website:
-            webbrowser.open("https://github.com/adityassarode/bayaml")
         return
 
     if args.command is None:

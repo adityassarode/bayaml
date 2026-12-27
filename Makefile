@@ -33,15 +33,14 @@ install:
 	$(PIP) install -e .
 
 dev:
-	$(PIP) install -e .
-	$(PIP) install -r requirements-dev.txt
+	$(PIP) install -e ".[dev,docs]"
 
 # =========================
 # Formatting & Linting
 # =========================
 
 format:
-	black .
+	ruff format .
 	ruff check . --fix
 
 lint:

@@ -5,7 +5,7 @@ from typing import Any, Dict, Mapping
 
 import pandas as pd
 
-from .cv import run_cv
+from .cv import _task_type, run_cv
 from .hpo import search
 from .leaderboard import append_leaderboard
 from .registry import list_models
@@ -26,22 +26,33 @@ def _to_df(data: Any) -> pd.DataFrame:
     raise TypeError("data must be a DataFrame or a supported file path.")
 
 
-def bayaml(data: Any, target: str, config: Mapping[str, Any] | None = None) -> Dict[str, Any]:
+def bayaml(
+    data: Any, target: str, config: Mapping[str, Any] | None = None
+) -> Dict[str, Any]:
     """Primary AutoML entrypoint wrapping Project-based CV/HPO execution."""
     cfg = dict(config or {})
     df = _to_df(data)
 
-    task = "classification" if df[target].dtype.kind in ("i", "b", "O") else "regression"
+    if target not in df:
+        raise ValueError(f"Target column {target!r} not found")
+    task = cfg.get("task") or _task_type(df, target)
     folds = int(cfg.get("folds", 5))
     seed = int(cfg.get("seed", 42))
     search_type = str(cfg.get("search_type", "grid"))
     param_grids = dict(cfg.get("param_grids", {}))
 
-    models = cfg.get("models") or list_models()
+    if search_type not in {"random", "grid"}:
+        raise ValueError("search_type must be grid or random")
+    models = cfg.get("models", list_models())
+    if not isinstance(models, (list, tuple)):
+        raise ValueError("models must be a list of model names")
     if task == "classification":
         models = [m for m in models if "classifier" in m or "logistic" in m]
     else:
         models = [m for m in models if "regressor" in m or "linear_regression" in m]
+
+    if not models:
+        raise ValueError(f"No compatible models for {task}")
 
     leaderboard: list[Dict[str, Any]] = []
     cv_results: Dict[str, Any] = {}
@@ -57,6 +68,7 @@ def bayaml(data: Any, target: str, config: Mapping[str, Any] | None = None) -> D
                 search_type=search_type,
                 folds=folds,
                 seed=seed,
+                task=task,
             )
             cv_result = hpo_result["best_cv"]
             best_params = hpo_result["best_params"]
@@ -68,6 +80,7 @@ def bayaml(data: Any, target: str, config: Mapping[str, Any] | None = None) -> D
                 model_params={},
                 folds=folds,
                 seed=seed,
+                task=task,
             )
             best_params = {}
 
@@ -87,7 +100,8 @@ def bayaml(data: Any, target: str, config: Mapping[str, Any] | None = None) -> D
     leaderboard.sort(key=lambda x: x["score"], reverse=True)
     best = leaderboard[0]
 
-    tracker = Tracker(Path("bayaml") / "tracking")
+    workspace = Path(cfg.get("workspace", "bayaml"))
+    tracker = Tracker(workspace / "tracking")
     tracker.log_param("task", task)
     tracker.log_param("models", [row["model"] for row in leaderboard])
     tracker.log_param("best_model", best["model"])
@@ -113,7 +127,34 @@ def bayaml(data: Any, target: str, config: Mapping[str, Any] | None = None) -> D
             "best_model": best["model"],
             "best_score": float(best["score"]),
             "leaderboard": leaderboard,
-        }
+        },
+        root=workspace,
     )
 
     return result
+
+
+def compare_models(
+    data: Any,
+    target: str,
+    *,
+    models: list[str] | None = None,
+    task: str | None = None,
+    folds: int = 5,
+    seed: int = 42,
+    param_grids: Mapping[str, Any] | None = None,
+    search_type: str = "grid",
+    workspace: str | Path = "bayaml",
+) -> Dict[str, Any]:
+    """Cross-validate candidates and save the leaderboard in the chosen workspace."""
+    config = dict(
+        task=task,
+        folds=folds,
+        seed=seed,
+        param_grids=param_grids or {},
+        search_type=search_type,
+        workspace=workspace,
+    )
+    if models is not None:
+        config["models"] = models
+    return bayaml(data, target, config)
