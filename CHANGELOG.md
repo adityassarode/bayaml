@@ -1,14 +1,13 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+## 0.2.0
 
-The format is based on:
-Keep a Changelog (https://keepachangelog.com/en/1.0.0/)
-
-This project adheres to:
-Semantic Versioning (https://semver.org/)
-
----
+- Preview English instructions with `Project.plan_workflow()` and `bayaml plan` before running a training job.
+- Train a named estimator with `Project.train_and_evaluate()`. Inspect the split, predictions, metrics, and fitted estimator in the project context.
+- Compare models and parameter grids on shared validation folds with `compare_models()`.
+- Tune a binary decision threshold using the cost of missed cases and false alarms. Recalculate the decision rule without refitting the classifier.
+- Configure workspaces and estimator parameters in Python or YAML.
+- Follow the new [guides and runnable examples](https://adityassarode.github.io/bayaml/) for error analysis, model selection, and deployment.
 
 ## [0.1.0] - 2026-02-17
 
@@ -41,7 +40,7 @@ Semantic Versioning (https://semver.org/)
 
 ---
 
-## [0.2.0] - Unreleased
+## Roadmap
 
 ### Planned
 - Parallel pipeline execution

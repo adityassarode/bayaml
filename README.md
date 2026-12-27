@@ -10,7 +10,14 @@ Bayaml brings model training, comparison, and evaluation into one workflow. It k
 
 ## Install
 
-These examples use the current GitHub code. The PyPI 0.1.6 release predates several of the APIs below. In a Python 3.9+ virtual environment, install the checkout to get the library, CLI, and example scripts together.
+Use Python 3.9 or newer in a virtual environment. The examples below require Bayaml 0.2.0 or later.
+
+```bash
+python -m pip install --upgrade "bayaml>=0.2.0"
+python -m bayaml info
+```
+
+If your package index still lists 0.1.6, or you want the scripts in `examples/`, install from the repository.
 
 ```bash
 git clone https://github.com/adityassarode/bayaml.git

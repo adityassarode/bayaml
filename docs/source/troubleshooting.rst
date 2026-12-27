@@ -15,10 +15,11 @@ for package checks and CLI commands.
 An example uses a missing method
 --------------------------------
 
-The source guides track the repository. If your installed release predates
-``plan_workflow`` or ``compare_models``, install the checkout with
-``python -m pip install -e .``. Restart any notebook kernel using the old
-module. Check for a local file named ``bayaml.py`` that hides the package.
+Check the version with ``python -m bayaml info``. For ``plan_workflow``
+or ``compare_models``, install Bayaml 0.2.0 or later using the
+:doc:`installation guide <installation>`. Restart any notebook kernel
+using the old module. Check for a local file named ``bayaml.py`` that
+hides the package.
 
 A file preview worked but execution fails
 -----------------------------------------

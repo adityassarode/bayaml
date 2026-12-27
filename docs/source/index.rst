@@ -30,7 +30,7 @@ Choose how to work
 
 Use the Python API for direct control, preview an English instruction, or
 save a job in YAML. The three examples below train a random forest on the
-same handwritten digits. They run locally with the :doc:`current checkout <installation>`.
+same handwritten digits. They run locally with :doc:`Bayaml 0.2.0 or later <installation>`.
 
 .. tab-set::
 

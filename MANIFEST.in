@@ -1,0 +1,5 @@
+include CHANGELOG.md
+include docs/source/_static/bayaml.png
+recursive-include examples *.py *.yaml *.md *.html
+recursive-include media *.png *.webp *.md *.pdf
+recursive-include tests *.py

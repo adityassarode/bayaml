@@ -1,11 +1,23 @@
 Install Bayaml
 ==============
 
-These guides follow the GitHub main branch. Use the checkout for
-``plan_workflow``, ``train_and_evaluate``, ``compare_models``,
-``tune_threshold``, and ``bayaml plan``. The published 0.1.6 release
-predates these features. Both installations can report the same version,
-so check the imported path and methods when switching between them.
+Use Python 3.9 or newer. The workflow previews, model comparisons, and
+threshold tuning examples require Bayaml 0.2.0 or later.
+
+Install from PyPI
+-----------------
+
+In a virtual environment, install the library and command-line interface
+with the same Python interpreter you use for your project.
+
+.. code-block:: bash
+
+   python -m pip install --upgrade "bayaml>=0.2.0"
+   python -m bayaml info
+
+The :doc:`digits quickstart <quickstart>` uses data included with
+scikit-learn. If your package index still lists 0.1.6, or you need the
+repository’s ``examples/`` directory, install from source below.
 
 Install the current checkout
 ----------------------------
@@ -48,7 +60,8 @@ Check your installation
    python -c "import bayaml; print(bayaml.__file__, bayaml.Project.plan_workflow)"
    python -m bayaml registry list-models
 
-The path should point into your checkout. The model list includes
+For an editable installation, the path should point into your checkout.
+The model list includes
 ``random_forest_classifier`` and ``linear_regression``. If the shell
 cannot find ``bayaml``, use ``python -m bayaml`` with the same interpreter.
 In a notebook, restart the kernel after changing installations.
@@ -58,7 +71,9 @@ Continue to :doc:`quickstart`. The dataset ships with scikit-learn.
 Optional dependencies
 ---------------------
 
-Install extras from the repository root in the active environment.
+For the PyPI package, use ``python -m pip install "bayaml[excel]"`` or
+``python -m pip install "bayaml[onnx]"``. For a checkout, run the
+following commands from the repository root.
 
 .. list-table::
    :header-rows: 1
@@ -74,10 +89,3 @@ Install extras from the repository root in the active environment.
 
 The generated :doc:`FastAPI application <deployment>` has a separate
 requirements file.
-
-Install the published release
------------------------------
-
-For projects that use the released API, run ``python -m pip install bayaml``
-in a separate environment outside the checkout. See the
-`package history <https://pypi.org/project/bayaml/#history>`_ for available versions.
