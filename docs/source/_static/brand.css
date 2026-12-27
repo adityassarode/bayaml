@@ -9,3 +9,10 @@ article .sd-card-title{letter-spacing:-.02em;color:var(--color-brand-primary)}
 article .sd-btn{border-radius:8px;padding:.55rem 1rem;font-weight:600}
 article .highlight{border:1px solid var(--color-background-border)}
 article .highlight pre{padding:1rem}
+article img{max-width:100%;height:auto}
+article .reference.image-reference{display:block;margin-block:1.25rem}
+article .sd-tab-content{padding-inline:0.6rem}
+@media(max-width: 48rem) {
+  article .highlight pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:0.8rem}
+  article .sd-tab-content{padding-inline:0}
+}

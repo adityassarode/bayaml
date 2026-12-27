@@ -1,12 +1,26 @@
-# Meet Bayaml
+# Bayaml screenshots and runnable examples
+
+[Open the gallery](https://adityassarode.github.io/bayaml/gallery.html) to switch between implementations and copy code. The images show recorded runs. Your scores and tracker identifiers may vary.
+
+| Example | Screenshot | Source |
+| --- | --- | --- |
+| Estimate bike rentals | [Random forest](bikes.webp) · [Linear regression](bikes-linear.webp) · [Compare instructions](bike-methods.png) | [Scripts and data credit](../examples/bikes) |
+| Read an instruction | [Python and plan fields](plan-code.png) | [Preview script](../examples/comparison/inspect_plan.py) |
+| Match direct scikit-learn calls | [Homes](homes-compare.png) · [Flights](flight-code.png) · [Power](power-code.png) | [Housing](../examples/housing) · [Flights and power](../examples/comparison) |
+| Inspect test labels | [Churn counts](churn-code.png) | [Classification](../examples/gallery/churn.py) |
+| Search model settings | [Regression scores](search-code.png) | [Cross-validation](../examples/gallery/search.py) |
+| Change the decision cutoff | [Costs and errors](policy-code.png) | [Maintenance](../examples/maintenance) |
+| Run from the terminal | [Training from YAML](yaml-code.png) | [Configuration](../examples/gallery/train.yaml) |
+
+## Housing
 
 [First look](intro.png) · [Explore historical sales](../docs/source/_extra/housing.html) · [Reproduce the predictions](../examples/housing)
 
-# Cost-sensitive classification
+## Cost-sensitive classification
 
 [Held-out results](threshold.png) · [Validation costs](threshold-costs.png) · [Reproduce the comparison](../examples/maintenance)
 
-# Bayaml with and without handwritten training code
+## Bayaml with and without handwritten training code
 
 [Classification](comparison-python.png) · [Regression](comparison-regression.png) · [Compare every prediction](../examples/comparison)
 
@@ -26,7 +40,7 @@ The screenshots show a run on scikit-learn’s Iris dataset. The linked PDF is r
 
 [Download the three-page PDF](bayaml-iris.pdf) · [Open the report](https://adityassarode.github.io/bayaml/bayaml-report.html) · [Logo](../docs/source/_static/bayaml.png)
 
-## Reproduce the figures
+## Reproduce the Iris figures
 
 From the repository root, use an environment with Bayaml installed in editable mode.
 

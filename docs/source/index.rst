@@ -16,12 +16,24 @@ model and checks its predictions against rows the model has never seen.
 
    Explore English instructions
 
-.. image:: ../../media/intro.png
-   :alt: Bayaml trains a random forest from a short instruction and estimates a sale price for a home in Ames.
-   :target: housing.html
+.. image:: ../../media/bikes.webp
+   :alt: An English instruction trains a random forest to estimate bike rentals from a CSV in Python.
+   :target: bikes.html
 
-`Explore the historical predictions <housing.html>`_ or
-`compare both Python scripts <https://github.com/adityassarode/bayaml/tree/main/examples/housing>`_.
+`Switch models in the bike demo <bikes.html>`_ · :doc:`Browse code examples <gallery>`
+
+Chart based on `Hadi Fanaee-T's Bike Sharing dataset <https://doi.org/10.24432/C5W894>`_,
+`CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`_. We grouped test predictions by month and hour.
+
+With and without Bayaml
+-----------------------
+
+.. image:: ../../media/homes-compare.png
+   :alt: Two Python scripts return the same estimates for 586 held-out home sales in Ames.
+   :target: gallery.html#sale-prices
+
+`Browse the historical predictions <housing.html>`_ or
+`compare both scripts <https://github.com/adityassarode/bayaml/tree/main/examples/housing>`_.
 
 Choose a starting point
 -----------------------
@@ -59,6 +71,7 @@ Choose a starting point
 
    installation
    quickstart
+   gallery
    introduction
    case_study
 

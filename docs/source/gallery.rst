@@ -1,0 +1,177 @@
+Code examples and comparisons
+=============================
+
+Each example pairs a screenshot of a recorded run with Python you can copy.
+Install the :doc:`checkout <installation>` first. To try an example without
+downloading data, start with the :ref:`flight plan <flight-plan>` or the
+:doc:`Iris quickstart <quickstart>`.
+
+`Bike rentals`_ · `Sale prices`_ · `Late flights`_ · `Power generation`_ · `Customer churn`_
+
+Select a screenshot to see the code at full size. Use the tabs to copy a
+specific implementation.
+
+Bike rentals
+------------
+
+What changes if you replace the model name in the instruction? Both runs
+use the same weather and calendar features, target column and test hours.
+
+.. image:: ../../media/bike-methods.png
+   :alt: Two calls to Project.auto estimate rentals using either a random forest or linear regression.
+   :width: 100%
+
+.. tab-set::
+
+   .. tab-item:: Random forest
+
+      .. literalinclude:: ../../examples/bikes/forest.py
+         :language: python
+
+      .. image:: ../../media/bikes-code.webp
+         :alt: The forest predicts morning and evening peaks. Its largest group mean is 806 rentals.
+         :width: 100%
+
+   .. tab-item:: Linear regression
+
+      .. literalinclude:: ../../examples/bikes/linear.py
+         :language: python
+
+      .. image:: ../../media/bikes-linear.webp
+         :alt: With a single numeric hour feature the linear model shows a gradual increase over the day.
+         :width: 100%
+
+The chart groups predictions by month and hour. The forest's highest
+mean covers four test observations at 6 PM in August 2012. The linear model
+treats hour as one numeric feature. With all other features fixed, it can fit
+only one slope over the day. Try encoding hour as a category and repeating
+the experiment.
+
+`Compare both charts <bikes.html>`_ or
+`reproduce the runs <https://github.com/adityassarode/bayaml/tree/main/examples/bikes>`_.
+The source is `Hadi Fanaee-T's Bike Sharing dataset <https://doi.org/10.24432/C5W894>`_
+under `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`_. We removed
+the row ID, raw date and rider counts that reveal the target, then renamed
+the total to rentals. The random split uses observed weather. Evaluating a
+forecast would require a later test period and inputs known in advance.
+
+Sale prices
+-----------
+
+Can a short instruction reproduce the estimates from direct scikit-learn
+calls? Start with six features of each home in Ames, Iowa.
+
+.. image:: ../../media/homes-compare.png
+   :alt: Bayaml and scikit-learn give the same first estimate of $138,414 and match on all 586 test rows.
+   :width: 100%
+
+.. tab-set::
+
+   .. tab-item:: Bayaml
+
+      .. literalinclude:: ../../examples/housing/homes.py
+         :language: python
+
+   .. tab-item:: pandas and scikit-learn
+
+      .. literalinclude:: ../../examples/housing/direct.py
+         :language: python
+
+The first home sold for $161,000, so both models underestimated the sale
+price. Agreement checks the implementation. Compare each estimate with
+the recorded price to judge its error.
+
+`Browse the test homes <housing.html>`_ or
+`run the comparison <https://github.com/adityassarode/bayaml/tree/main/examples/housing>`_.
+The sales took place from 2006 through 2010.
+
+.. _flight-plan:
+
+Late flights
+------------
+
+The classification target is whether a flight arrives at least 15 minutes
+late. At departure, we know the scheduled time, departure delay and distance.
+The arrival delay must stay out of the features.
+
+.. image:: ../../media/plan-code.png
+   :alt: Inspect the target late, classifier, test fraction and seed before reading the CSV.
+   :width: 100%
+
+.. literalinclude:: ../../examples/comparison/inspect_plan.py
+   :language: python
+
+The preview works without a local file. To train, follow the
+`flight and power data instructions <https://github.com/adityassarode/bayaml/tree/main/examples/comparison>`_.
+The same folder contains a verifier that checks the split, estimator settings
+and every test prediction for both examples.
+
+.. image:: ../../media/flight-code.png
+   :alt: Matching predictions on 5,762 JFK departures, including 1,295 late arrivals detected and 509 missed.
+   :width: 100%
+
+.. tab-set::
+
+   .. tab-item:: Bayaml
+
+      .. literalinclude:: ../../examples/comparison/flights_bayaml.py
+         :language: python
+
+   .. tab-item:: pandas and scikit-learn
+
+      .. literalinclude:: ../../examples/comparison/flights_sklearn.py
+         :language: python
+
+Power generation
+----------------
+
+How many megawatts did the power plant produce? The features record
+temperature, pressure, humidity and exhaust vacuum during the same hour.
+The instruction specifies a numeric target and reserves a quarter of the
+readings for testing.
+
+.. image:: ../../media/power-code.png
+   :alt: Two implementations of a random forest regressor return matching estimates for 2,392 readings.
+   :width: 100%
+
+.. tab-set::
+
+   .. tab-item:: Bayaml
+
+      .. literalinclude:: ../../examples/comparison/power_bayaml.py
+         :language: python
+
+   .. tab-item:: pandas and scikit-learn
+
+      .. literalinclude:: ../../examples/comparison/power_sklearn.py
+         :language: python
+
+The mean absolute difference between estimated and recorded output
+was 2.33 MW on this split. Source — `Combined Cycle Power Plant <https://doi.org/10.24432/C5002N>`_
+by Pınar Tüfekci and Heysem Kaya, UCI, CC BY 4.0. The example uses the
+first worksheet and renames PE to megawatts.
+
+Customer churn
+--------------
+
+Which customers did the classifier flag? In the IBM Telco sample, 303 test
+customers were flagged. Of those, 183 left. Another 191 left without
+being flagged.
+
+.. image:: ../../media/churn-code.png
+   :alt: Python compares predicted labels with observed churn and prints the counts.
+   :width: 100%
+
+.. literalinclude:: ../../examples/gallery/churn.py
+   :language: python
+
+`Prepare the customer data <https://github.com/adityassarode/bayaml/tree/main/examples/nlp>`_
+before running this example. To change how a classifier weighs missed cases
+and false alarms, see :doc:`thresholds`.
+
+More examples
+-------------
+
+* :doc:`Compare regressors by validation score <automl>`
+* :doc:`Run a YAML configuration from the command line <cli>`
+* :doc:`Explore a confusion matrix <case_study>`

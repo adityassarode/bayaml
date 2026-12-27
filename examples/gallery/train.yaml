@@ -1,0 +1,6 @@
+data_path: flowers.csv
+target: target
+task: classification
+model: random_forest_classifier
+test_size: 0.2
+seed: 42

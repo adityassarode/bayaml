@@ -5,8 +5,9 @@ from pathlib import Path
 import numpy as np
 
 if __name__ == "__main__":
-    example = runpy.run_path("homes.py")
-    direct = runpy.run_path("direct.py")
+    source = Path(__file__).parent
+    example = runpy.run_path(str(source / "homes.py"))
+    direct = runpy.run_path(str(source / "direct.py"))
     context = example["homes"].context
     data = context.get_X_test().copy()
     np.testing.assert_array_equal(data.index, direct["X_test"].index)

@@ -6,8 +6,9 @@ of two mistakes. ``Project.tune_threshold`` fits a classifier and chooses the
 cutoff with the smallest total validation cost. ``policy.with_costs`` lets you
 revise that decision without training again.
 
-.. image:: ../../media/threshold.png
+.. image:: ../../media/policy-code.png
    :alt: On Scania test data, the default forest missed 106 faults. The tuned rule missed 9 and raised 534 false alarms.
+   :width: 100%
 
 Reproduce the maintenance example
 ------------------------------------
@@ -59,6 +60,7 @@ Change costs without another fit
 
 .. image:: ../../media/threshold-costs.png
    :alt: The cost explorer shows validation penalties at each cutoff using the 50 to 1 ratio.
+   :width: 100%
 
 The curve records missed positives and false alarms for every candidate.
 A new cost ratio changes their weights. The original rule remains available.

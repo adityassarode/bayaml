@@ -27,6 +27,12 @@ plan, call ``plan_workflow`` again. Passing ``seed=0`` or ``test_size=0.3``
 overrides the corresponding instruction. Estimator options belong in
 ``model_params``. A fresh project is required after the split has run.
 
+.. image:: ../../media/plan-code.png
+   :alt: An instruction names the late column, a random forest and a test split.
+   :width: 100%
+
+See the :ref:`flight plan <flight-plan>` for the runnable example.
+
 Two instructions, two tasks
 ---------------------------
 
@@ -48,6 +54,7 @@ across both classes by support. Use the confusion matrix for a single class.
 
 .. image:: ../../media/churn.png
    :alt: Python plan and full output, including 183 detected cancellations and 191 missed.
+   :width: 100%
 
 **How many bikes will people rent?** The word ``estimate`` tells Bayaml
 to use regression even though the rental count is an integer.

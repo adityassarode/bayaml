@@ -36,6 +36,19 @@ the untouched test rows.
    model.fit(train.drop(columns="target"), train["target"])
    print(model.score(test.drop(columns="target"), test["target"]))
 
+Compare the same candidates with a named function
+-------------------------------------------------
+
+``compare_models`` accepts the search settings as keyword arguments. The
+printed scores are mean validation R² values across the three folds.
+
+.. image:: ../../media/search-code.png
+   :alt: Linear regression scored 0.483 and the forest scored 0.465 in this run.
+   :width: 100%
+
+.. literalinclude:: ../../examples/gallery/search.py
+   :language: python
+
 How scores are computed
 -----------------------
 

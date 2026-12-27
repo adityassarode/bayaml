@@ -23,6 +23,14 @@ input before training.
    print(df.isna().sum())
    print(df["target"].value_counts())
 
+.. image:: ../../media/intro.png
+   :alt: Ames Housing example with floor area, bedrooms and year built shown next to a sale price estimate.
+   :width: 100%
+
+The :doc:`housing example <gallery>` uses six inputs available before the
+sale. `Inspect all six inputs <housing.html#inspect>`_ and compare the
+model estimate with the sale price.
+
 For manual training and AutoML, supply numeric features without missing
 values. Fit learned transformations on training data only. Keep repeated
 observations of the same subject together and use chronological splits for

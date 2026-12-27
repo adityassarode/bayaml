@@ -8,16 +8,14 @@ Both commands accept YAML or JSON.
 Train one model
 ---------------
 
-Save this as ``train.yaml``.
+Save this as ``train.yaml``. Your run identifier will differ.
 
-.. code-block:: yaml
+.. image:: ../../media/yaml-code.png
+   :alt: A YAML file and a terminal run that returns a tracker identifier.
+   :width: 100%
 
-   data_path: flowers.csv
-   target: target
-   task: classification
-   model: random_forest_classifier
-   test_size: 0.2
-   seed: 42
+.. literalinclude:: ../../examples/gallery/train.yaml
+   :language: yaml
 
 .. code-block:: bash
 

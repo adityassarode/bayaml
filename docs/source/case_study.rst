@@ -31,6 +31,7 @@ features are numeric measurements. The target is the species code.
 
 .. image:: ../../media/comparison.png
    :alt: Five fold scores and mean accuracy for three classifiers
+   :width: 100%
 
 Each estimator trains on 96 rows and predicts 24 rows per fold. For this
 run the SVM averaged 96.7%, logistic regression 95.8%, and random forest
@@ -42,6 +43,7 @@ changes mean accuracy by about 0.83 percentage points. The ranking is close.
 
 .. image:: ../../media/workflow.png
    :alt: Instruction, parameters and ordered training steps
+   :width: 100%
 
 The script generates an instruction from the winning model and verifies
 that the workflow reproduces the original holdout indices. The plan ID
@@ -49,6 +51,10 @@ identifies the ordered operations and in-memory input used in this run.
 
 4. Interpret the error
 ----------------------
+
+.. image:: ../../media/evaluation.png
+   :alt: The confusion matrix places one versicolor in the virginica column.
+   :width: 100%
 
 The SVM predicted one versicolor as virginica. The other 29 predictions
 were correct. The observed test accuracy and mean validation accuracy

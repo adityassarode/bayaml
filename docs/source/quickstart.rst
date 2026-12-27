@@ -23,5 +23,12 @@ In the confusion matrix, entry ``[i][j]`` counts flowers of species ``i``
 predicted as species ``j``. The sum of all cells should be 30. Look at
 off-diagonal counts to see which species the model confuses.
 
+To see how the same split works with a language instruction, try this
+second example. It renames the target, previews the plan and trains an SVM.
+Use a separate directory to keep both PDF reports.
+
+.. literalinclude:: ../../examples/gallery/flowers.py
+   :language: python
+
 For another split or a different dataset, create a new ``Project``.
 To change how metrics appear, see :doc:`output_styles`.
