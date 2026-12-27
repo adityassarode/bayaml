@@ -9,8 +9,8 @@ paths resolve from the directory where you start the command.
 Repeat the quickstart
 ---------------------
 
-In the repository root, create the input file using the data that ships
-with scikit-learn.
+Install Bayaml with ``pip install bayaml``. In a new directory, create
+the input file using the data that ships with scikit-learn.
 
 .. code-block:: python
 
@@ -19,7 +19,8 @@ with scikit-learn.
    digits = load_digits(as_frame=True).frame.rename(columns={"target": "digit"})
    digits.to_csv("digits.csv", index=False)
 
-The repository includes this configuration as ``examples/gallery/digits.yaml``.
+Save the following configuration as ``digits.yaml`` beside ``digits.csv``,
+or :download:`download digits.yaml <../../examples/gallery/digits.yaml>`.
 
 .. literalinclude:: ../../examples/gallery/digits.yaml
    :language: yaml
@@ -27,7 +28,7 @@ The repository includes this configuration as ``examples/gallery/digits.yaml``.
 .. code-block:: bash
 
    bayaml registry list-models
-   bayaml run examples/gallery/digits.yaml
+   bayaml run digits.yaml
 
 The command prints a run ID. Open ``runs/tracking/<run_id>/run.json`` and
 look at row 8 of ``metrics.confusion_matrix`` to compare it with the
@@ -38,7 +39,7 @@ load the file programmatically.
 
    from bayaml import Project
 
-   project = Project.from_config("examples/gallery/digits.yaml")
+   project = Project.from_config("digits.yaml")
    scores = project.run()
    print(scores["confusion_matrix"][8])
 
@@ -53,19 +54,29 @@ name from ``bayaml registry list-models``. The optional ``task`` can be
 ``classification`` or ``regression``. If omitted, the target dtype decides.
 The defaults are a 20% test split, seed 42, and workspace ``bayaml/``.
 
-For example, generate a second dataset and run the included Iris configuration.
+For a second example, use the Iris data to create ``flowers.csv``.
+
+.. code-block:: python
+
+   from sklearn.datasets import load_iris
+
+   load_iris(as_frame=True).frame.to_csv("flowers.csv", index=False)
+
+Save this configuration as ``train.yaml`` beside the CSV, or
+:download:`download train.yaml <../../examples/gallery/train.yaml>`.
+
+.. literalinclude:: ../../examples/gallery/train.yaml
+   :language: yaml
 
 .. code-block:: bash
 
-   python examples/e2e_train_eval_export.py
-   bayaml run examples/gallery/train.yaml
+   bayaml run train.yaml
 
 .. image:: ../../media/yaml-code.png
    :alt: The Iris configuration trains a random forest and prints a tracker ID.
    :width: 100%
 
-The first script writes ``flowers.csv`` and ``iris.pdf``. The YAML job
-writes its own record under ``bayaml/tracking/``. To change the forest,
+The YAML job writes its record under ``bayaml/tracking/``. To change the forest,
 add a mapping to your copy of the configuration.
 
 .. code-block:: yaml

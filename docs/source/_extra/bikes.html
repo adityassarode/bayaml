@@ -123,7 +123,7 @@ footer a{color:#abe1ff}
     <details><summary>Inspect the Bayaml plan</summary><pre id="plan"></pre></details>
     <details><summary>See the Python output</summary><pre id="result"></pre></details>
     <details><summary>Run it on your computer</summary>
-      <p>In a virtual environment, run the commands below from the root of a Bayaml checkout. The preparation script downloads the dataset. Use a new directory for the run.</p>
+      <p><a href="https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip">Download the example files</a>, extract the ZIP, and run these commands from the folder containing <code>examples/</code>. The preparation script downloads the dataset.</p>
       <pre id="run"></pre>
       <p>The short scripts print an evaluation report. The chart above is a custom visualization of the predictions. Run <code>python ../examples/bikes/generate.py</code> to export the chart data and compare both runs with scikit-learn.</p>
     </details>
@@ -629,7 +629,7 @@ function choose(which){
  Q('file').textContent=model+'.py'
  Q('plan').textContent=JSON.stringify(records[model].plan,null,2)
  Q('result').textContent=records[model].output.trim()
- Q('run').textContent='python -m pip install -e .\nmkdir runs-bikes\ncd runs-bikes\npython ../examples/bikes/prepare.py\npython ../examples/bikes/'+model+'.py'
+ Q('run').textContent='pip install bayaml\nmkdir runs-bikes\ncd runs-bikes\npython ../examples/bikes/prepare.py\npython ../examples/bikes/'+model+'.py'
  draw()
 }
 for(let key of Object.keys(records))Q(key).onclick=()=>choose(key)

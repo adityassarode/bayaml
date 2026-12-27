@@ -4,10 +4,10 @@
 
 ![Python instructions for a random forest and linear regression](../../media/bike-methods.png)
 
-From the repository root, in a virtual environment, run the following commands.
+[Download the example files](https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip), extract the ZIP, and open a terminal in the folder containing `examples/`.
 
 ```bash
-python -m pip install -e .
+pip install bayaml
 mkdir -p runs/bikes
 cd runs/bikes
 python ../../examples/bikes/prepare.py

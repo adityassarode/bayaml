@@ -6,9 +6,9 @@ The [Scania APS benchmark](https://doi.org/10.24432/C51S51) assigns 500 penalty 
 
 ## Run the example
 
-From the repository root, in a virtual environment, run the following.
+[Download the example files](https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip), extract the ZIP, and open a terminal in the folder containing `examples/`.
 
-    python -m pip install -e .
+    pip install bayaml
     mkdir -p runs/maintenance
     cd runs/maintenance
     python ../../examples/maintenance/with_bayaml.py

@@ -1,6 +1,6 @@
 # Run a classification experiment
 
-[Install the current checkout](https://adityassarode.github.io/bayaml/installation.html). This example uses a pandas DataFrame bundled with scikit-learn.
+Install Bayaml with `pip install bayaml` ([installation guide](https://adityassarode.github.io/bayaml/installation.html)). This example uses a pandas DataFrame bundled with scikit-learn.
 
 ```python
 from sklearn.datasets import load_iris

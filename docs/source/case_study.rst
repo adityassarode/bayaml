@@ -12,11 +12,14 @@ the training plan, the comparison, and the confusion matrix.
 Reproduce the report
 --------------------
 
-From the repository root, run the example in a virtual environment.
+Install Bayaml from PyPI. The report uses a Python script, an HTML
+template, and the Bayaml logo. `Download the example files
+<https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip>`_,
+extract the ZIP, and open a terminal in the folder containing ``examples/``.
 
 .. code-block:: bash
 
-   python -m pip install -e .
+   pip install bayaml
    python examples/portfolio.py
 
 Open ``bayaml-report.html`` in your browser. The charts and logo are embedded.

@@ -5,7 +5,13 @@ Which handwritten digits does a random forest confuse? In this example
 you will fit a classifier, find the rows it misread, and recover the
 original pixel values behind each prediction.
 
-After :doc:`installation <installation>`, start Python in a writable directory. The
+Install Bayaml in your terminal.
+
+.. code-block:: bash
+
+   pip install bayaml
+
+Start Python in a writable directory. The
 `digits dataset <https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html>`_
 ships with scikit-learn. Each of its 1,797 rows contains 64 pixel values
 from an 8 × 8 image and a label from 0 to 9.

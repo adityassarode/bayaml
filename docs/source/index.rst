@@ -12,6 +12,10 @@ scikit-learn models on tabular data. Use it to find out which rows a model
 gets wrong, compare candidates on the same validation folds, and decide
 when a prediction should trigger an action.
 
+.. code-block:: bash
+
+   pip install bayaml
+
 .. container:: guide-links
 
    .. button-ref:: quickstart
@@ -30,7 +34,8 @@ Choose how to work
 
 Use the Python API for direct control, preview an English instruction, or
 save a job in YAML. The three examples below train a random forest on the
-same handwritten digits. They run locally with :doc:`Bayaml 0.2.0 or later <installation>`.
+same handwritten digits. They run locally with Bayaml 0.2.0 or later.
+See the :doc:`installation guide <installation>` for virtual environments and optional dependencies.
 
 .. tab-set::
 

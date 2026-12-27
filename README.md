@@ -10,22 +10,13 @@ Bayaml brings model training, comparison, and evaluation into one workflow. It k
 
 ## Install
 
-Use Python 3.9 or newer in a virtual environment. The examples below require Bayaml 0.2.0 or later.
-
 ```bash
-python -m pip install --upgrade "bayaml>=0.2.0"
-python -m bayaml info
+pip install bayaml
 ```
 
-If your package index still lists 0.1.6, or you want the scripts in `examples/`, install from the repository.
+This installs the Python library and the `bayaml` command from [PyPI](https://pypi.org/project/bayaml/). Use Python 3.9 or newer. If you have an older release, run `pip install --upgrade bayaml` to get the APIs used below.
 
-```bash
-git clone https://github.com/adityassarode/bayaml.git
-cd bayaml
-python -m pip install -e .
-```
-
-See [installation](https://adityassarode.github.io/bayaml/installation.html) for the published release, Excel and ONNX support, and how to check which version Python imports.
+[Installation guide](https://adityassarode.github.io/bayaml/installation.html) · [Optional dependencies](https://adityassarode.github.io/bayaml/installation.html#optional-dependencies)
 
 ## Which digits did the model misread?
 
@@ -122,16 +113,34 @@ The same fitted classifier caught 97 more faults and triggered 519 more false al
 
 ## Run a saved configuration
 
-A YAML file records the dataset path, target, estimator, and split settings. From the repository root, generate the example data and run the included configuration.
+A YAML file records the dataset path, target, estimator, and split settings. In a new directory, create `flowers.csv` from scikit-learn’s built-in Iris data.
+
+```python
+from sklearn.datasets import load_iris
+
+load_iris(as_frame=True).frame.to_csv("flowers.csv", index=False)
+```
+
+Save this as `train.yaml` beside the CSV.
+
+```yaml
+data_path: flowers.csv
+target: target
+task: classification
+model: random_forest_classifier
+test_size: 0.2
+seed: 42
+```
+
+Run the job from that directory.
 
 ```bash
-python examples/e2e_train_eval_export.py
-bayaml run examples/gallery/train.yaml
+bayaml run train.yaml
 ```
 
 [![Training a random forest from train.yaml prints a run identifier in the terminal.](https://raw.githubusercontent.com/adityassarode/bayaml/main/media/yaml-code.png)](https://adityassarode.github.io/bayaml/cli.html)
 
-The first script writes `flowers.csv` and `iris.pdf` in your working directory. The second command trains the configured forest and prints a run ID. [Configure a separate workspace or run a parameter search](https://adityassarode.github.io/bayaml/cli.html).
+Bayaml trains the forest and prints a run ID. Find the metrics in `bayaml/tracking/<run_id>/run.json`. [Configure a separate workspace or run a parameter search](https://adityassarode.github.io/bayaml/cli.html).
 
 ## Compare Bayaml with direct scikit-learn
 

@@ -43,9 +43,10 @@ The screenshots show a run on scikit-learn’s Iris dataset. The linked PDF is r
 
 ## Reproduce the Iris figures
 
-From the repository root, use an environment with Bayaml installed in editable mode.
+[Download the example files](https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip), extract the ZIP, and open a terminal in the folder containing `examples/`.
 
 ```bash
+pip install bayaml
 python examples/portfolio.py
 python -m pip install playwright
 python -m playwright install chromium

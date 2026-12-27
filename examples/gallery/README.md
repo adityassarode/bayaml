@@ -1,9 +1,9 @@
 # Reproduce the code examples
 
-[View the gallery](https://adityassarode.github.io/bayaml/gallery.html). Run these commands from the repository root in a virtual environment. Use a fresh directory for generated reports and tracker files.
+[View the gallery](https://adityassarode.github.io/bayaml/gallery.html). [Download the example files](https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip), extract the ZIP, and open a terminal in the folder containing `examples/`. Use a fresh directory for generated reports and tracker files.
 
 ```bash
-python -m pip install -e .
+pip install bayaml
 mkdir -p runs/gallery
 cd runs/gallery
 python ../../examples/gallery/flowers.py

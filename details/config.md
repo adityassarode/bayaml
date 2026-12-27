@@ -1,20 +1,34 @@
 # Load a training configuration
 
-From the repository root, generate the input file and run the [included YAML job](../examples/gallery/train.yaml).
+Install Bayaml with `pip install bayaml`. In a new directory, create the sample data.
 
-```bash
-python examples/e2e_train_eval_export.py
-bayaml run examples/gallery/train.yaml
+```python
+from sklearn.datasets import load_iris
+
+load_iris(as_frame=True).frame.to_csv("flowers.csv", index=False)
 ```
 
-The first command writes `flowers.csv` and `iris.pdf` in the current directory. Keep that directory as the working directory when running the YAML job. The required keys are `data_path`, `target`, and `model`.
+Save this as `train.yaml` beside the CSV.
+
+```yaml
+data_path: flowers.csv
+target: target
+task: classification
+model: random_forest_classifier
+test_size: 0.2
+seed: 42
+```
+
+```bash
+bayaml run train.yaml
+```
 
 Use the same file from Python when you need access to the estimator after training.
 
 ```python
 from bayaml import Project
 
-project = Project.from_config("examples/gallery/train.yaml")
+project = Project.from_config("train.yaml")
 print(project.run()["confusion_matrix"])
 ```
 

@@ -1,35 +1,37 @@
 Install Bayaml
 ==============
 
-Use Python 3.9 or newer. The workflow previews, model comparisons, and
-threshold tuning examples require Bayaml 0.2.0 or later.
-
-Install from PyPI
------------------
-
-In a virtual environment, install the library and command-line interface
-with the same Python interpreter you use for your project.
+In your Python environment, run this command in a terminal.
 
 .. code-block:: bash
 
-   python -m pip install --upgrade "bayaml>=0.2.0"
-   python -m bayaml info
+   pip install bayaml
 
-The :doc:`digits quickstart <quickstart>` uses data included with
-scikit-learn. If your package index still lists 0.1.6, or you need the
-repository’s ``examples/`` directory, install from source below.
+This installs the Python library, the ``bayaml`` command, and the dependencies
+used by the :doc:`quickstart <quickstart>`. You need Python 3.9 or newer.
+The quickstart uses a dataset bundled with scikit-learn.
 
-Install the current checkout
-----------------------------
-
-Start with Python 3.9 or newer and Git. If you already cloned the repository,
-open its root directory and skip the first two commands.
+Check your installation
+-----------------------
 
 .. code-block:: bash
 
-   git clone https://github.com/adityassarode/bayaml.git
-   cd bayaml
-   python -m venv .venv
+   bayaml info
+   bayaml registry list-models
+
+The first command prints the installed version. The second lists the
+available estimators. These guides use Bayaml 0.2.0 or newer. To update
+an earlier version, run ``pip install --upgrade bayaml``.
+
+If your terminal cannot find ``bayaml``, run ``python -m bayaml info``.
+If Python cannot import the package, use ``python -m pip install bayaml``
+with the interpreter you use for your project.
+
+Use a virtual environment
+-------------------------
+
+To keep dependencies separate for each project, create and activate a
+virtual environment before installing Bayaml.
 
 .. tab-set::
 
@@ -37,43 +39,30 @@ open its root directory and skip the first two commands.
 
       .. code-block:: bash
 
+         python3 -m venv .venv
          source .venv/bin/activate
-         python -m pip install -e .
+         pip install bayaml
 
    .. tab-item:: Windows PowerShell
 
       .. code-block:: powershell
 
+         py -m venv .venv
          .\.venv\Scripts\Activate.ps1
-         python -m pip install -e .
+         pip install bayaml
 
-The editable installation uses the Python files in your checkout. Keep
-that directory in place. You can run examples from another writable
-directory to keep reports separate from source files.
+   .. tab-item:: Jupyter
 
-Check your installation
------------------------
+      In a notebook cell, install Bayaml in the active kernel.
 
-.. code-block:: bash
+      .. code-block:: text
 
-   python -m pip check
-   python -c "import bayaml; print(bayaml.__file__, bayaml.Project.plan_workflow)"
-   python -m bayaml registry list-models
+         %pip install bayaml
 
-For an editable installation, the path should point into your checkout.
-The model list includes
-``random_forest_classifier`` and ``linear_regression``. If the shell
-cannot find ``bayaml``, use ``python -m bayaml`` with the same interpreter.
-In a notebook, restart the kernel after changing installations.
-
-Continue to :doc:`quickstart`. The dataset ships with scikit-learn.
+      Restart the kernel if it already imported an earlier version.
 
 Optional dependencies
 ---------------------
-
-For the PyPI package, use ``python -m pip install "bayaml[excel]"`` or
-``python -m pip install "bayaml[onnx]"``. For a checkout, run the
-following commands from the repository root.
 
 .. list-table::
    :header-rows: 1
@@ -81,11 +70,21 @@ following commands from the repository root.
    * - Goal
      - Command
    * - Read Excel workbooks
-     - ``python -m pip install -e ".[excel]"``
+     - ``pip install "bayaml[excel]"``
    * - Export supported estimators to ONNX
-     - ``python -m pip install -e ".[onnx]"``
-   * - Run tests and build these guides
-     - ``python -m pip install -e ".[dev,docs]"``
+     - ``pip install "bayaml[onnx]"``
 
 The generated :doc:`FastAPI application <deployment>` has a separate
 requirements file.
+
+Run the examples
+----------------
+
+The :doc:`quickstart <quickstart>` and :doc:`CLI tutorial <cli>` work in any writable
+directory. For examples that use separate scripts or templates,
+`download the example files <https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip>`_
+and extract the ZIP. Run the commands in the example’s README using
+the same environment where you installed Bayaml.
+
+To work on Bayaml itself, see the
+`contributor guide <https://github.com/adityassarode/bayaml/blob/main/CONTRIBUTING.md>`_.

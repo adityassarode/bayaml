@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- Install Bayaml with `pip install bayaml` in the README, guides, and demos.
+- Run the YAML examples in any writable directory with the package from PyPI.
+- Download the example scripts separately when a walkthrough uses extra files.
+
+This documentation release keeps the 0.2.0 API and dependencies.
+
 ## 0.2.0
 
 - Preview English instructions with `Project.plan_workflow()` and `bayaml plan` before running a training job.

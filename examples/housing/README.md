@@ -13,9 +13,10 @@ print(f"${prices[0]:,.0f}")
 
 ## Reproduce the example
 
-Install Bayaml from this checkout or the local wheel. From the folder containing these scripts, run the following commands.
+[Download the example files](https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip), extract the ZIP, and open a terminal in `examples/housing/`.
 
 ```sh
+pip install bayaml
 python prepare.py
 python homes.py
 python direct.py

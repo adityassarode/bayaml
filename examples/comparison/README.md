@@ -11,10 +11,10 @@ Bayaml reads a short instruction and runs a scikit-learn workflow locally. These
 
 ## Run both comparisons
 
-In a virtual environment, run the following commands from the repository root. The preparation step downloads the public data and refuses to replace existing input tables.
+[Download the example files](https://github.com/adityassarode/bayaml/archive/refs/heads/main.zip), extract the ZIP, and open a terminal in the folder containing `examples/`. The preparation step downloads the public data and refuses to replace existing input tables.
 
 ```bash
-python -m pip install -e ".[excel]"
+pip install "bayaml[excel]"
 mkdir -p runs/comparison
 cd runs/comparison
 python ../../examples/comparison/inspect_plan.py
